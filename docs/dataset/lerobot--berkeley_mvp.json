@@ -1,0 +1,4068 @@
+{
+  "source": "lerobot/berkeley_mvp",
+  "format_version": "v3.0",
+  "episodes": 250,
+  "frames": 23250,
+  "fps": 5.0,
+  "truncated": true,
+  "video_audited": 5,
+  "score": 82,
+  "score_model": "tiered-v3",
+  "verdict": "WARN",
+  "checks": [
+    {
+      "id": "stats-drift",
+      "title": "Stats drift (stored normalization stats vs actual data)",
+      "verdict": "PASS",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "data matches per-episode stats of the loaded episodes (worst 0% of the FAIL threshold)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "timestamp-grid",
+      "title": "Timestamp grid (spacing, monotonic, start at 0)",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "placeholder",
+      "summary": "evenly spaced at 5 fps and monotonic",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "dropped-frames",
+      "title": "Dropped / duplicated frames",
+      "verdict": "PASS",
+      "weight": 2,
+      "weight_basis": "measured",
+      "summary": "frame_index contiguous; episode lengths and video segments match the data",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "calibration-drift",
+      "title": "Calibration drift (action vs state on still frames)",
+      "verdict": "SKIP",
+      "weight": 10,
+      "weight_basis": "measured",
+      "summary": "",
+      "skipped": true,
+      "skip_reason": "state dim 15 != action dim 8 and no names to pair them by",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "idle-segments",
+      "title": "Idle segments (policy learns to do nothing)",
+      "verdict": "WARN",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "11/250 episodes flagged; worst 45% idle",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "robustness": {
+          "probed": [
+            "unit-milli",
+            "unit-kilo",
+            "order-reversed",
+            "half-sample"
+          ]
+        }
+      },
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "episode 4: ends with 3.0s idle - trim if you want shorter episodes",
+          "episode_index": 4,
+          "details": {
+            "idle_fraction": 0.21428571428571427,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 12: ends with 4.2s idle - trim if you want shorter episodes",
+          "episode_index": 12,
+          "details": {
+            "idle_fraction": 0.2727272727272727,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 13: ends with 3.0s idle - trim if you want shorter episodes",
+          "episode_index": 13,
+          "details": {
+            "idle_fraction": 0.23076923076923078,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 27: ends with 2.6s idle - trim if you want shorter episodes",
+          "episode_index": 27,
+          "details": {
+            "idle_fraction": 0.203125,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 50: ends with 2.8s idle - trim if you want shorter episodes",
+          "episode_index": 50,
+          "details": {
+            "idle_fraction": 0.25925925925925924,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.8
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 54: 43% of frames idle in runs >= 2s; starts idle for 2.0s (teaches waiting at the start); ends with 4.6s idle",
+          "episode_index": 54,
+          "details": {
+            "idle_fraction": 0.42857142857142855,
+            "idle_runs": 2,
+            "leading_idle_s": 2.0,
+            "trailing_idle_s": 4.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 77: ends with 3.0s idle - trim if you want shorter episodes",
+          "episode_index": 77,
+          "details": {
+            "idle_fraction": 0.21739130434782608,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 83: ends with 3.2s idle - trim if you want shorter episodes",
+          "episode_index": 83,
+          "details": {
+            "idle_fraction": 0.21333333333333335,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 88: ends with 2.2s idle - trim if you want shorter episodes",
+          "episode_index": 88,
+          "details": {
+            "idle_fraction": 0.1774193548387097,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.2
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 98: 45% of frames idle in runs >= 2s; ends with 7.0s idle",
+          "episode_index": 98,
+          "details": {
+            "idle_fraction": 0.45454545454545453,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 7.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 106: ends with 2.6s idle - trim if you want shorter episodes",
+          "episode_index": 106,
+          "details": {
+            "idle_fraction": 0.18309859154929578,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 115: ends with 3.0s idle - trim if you want shorter episodes",
+          "episode_index": 115,
+          "details": {
+            "idle_fraction": 0.21739130434782608,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 121: ends with 2.2s idle - trim if you want shorter episodes",
+          "episode_index": 121,
+          "details": {
+            "idle_fraction": 0.171875,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.2
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 125: 44% of frames idle in runs >= 2s; starts idle for 3.6s (teaches waiting at the start); ends with 3.2s idle",
+          "episode_index": 125,
+          "details": {
+            "idle_fraction": 0.4358974358974359,
+            "idle_runs": 2,
+            "leading_idle_s": 3.6,
+            "trailing_idle_s": 3.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 127: ends with 4.2s idle - trim if you want shorter episodes",
+          "episode_index": 127,
+          "details": {
+            "idle_fraction": 0.2727272727272727,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 131: ends with 3.2s idle - trim if you want shorter episodes",
+          "episode_index": 131,
+          "details": {
+            "idle_fraction": 0.2711864406779661,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 140: ends with 3.0s idle - trim if you want shorter episodes",
+          "episode_index": 140,
+          "details": {
+            "idle_fraction": 0.21739130434782608,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 144: ends with 2.6s idle - trim if you want shorter episodes",
+          "episode_index": 144,
+          "details": {
+            "idle_fraction": 0.2,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 154: ends with 2.4s idle - trim if you want shorter episodes",
+          "episode_index": 154,
+          "details": {
+            "idle_fraction": 0.1935483870967742,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.4
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 162: ends with 3.4s idle - trim if you want shorter episodes",
+          "episode_index": 162,
+          "details": {
+            "idle_fraction": 0.2833333333333333,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.4
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 164: ends with 4.2s idle - trim if you want shorter episodes",
+          "episode_index": 164,
+          "details": {
+            "idle_fraction": 0.28378378378378377,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 165: ends with 3.6s idle - trim if you want shorter episodes",
+          "episode_index": 165,
+          "details": {
+            "idle_fraction": 0.23076923076923078,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 167: ends with 2.2s idle - trim if you want shorter episodes",
+          "episode_index": 167,
+          "details": {
+            "idle_fraction": 0.25,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.2
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 179: 34% of frames idle in runs >= 2s; ends with 4.8s idle",
+          "episode_index": 179,
+          "details": {
+            "idle_fraction": 0.34285714285714286,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.8
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 194: ends with 3.6s idle - trim if you want shorter episodes",
+          "episode_index": 194,
+          "details": {
+            "idle_fraction": 0.27692307692307694,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.6
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 208: 32% of frames idle in runs >= 2s; ends with 4.0s idle",
+          "episode_index": 208,
+          "details": {
+            "idle_fraction": 0.31746031746031744,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 215: 44% of frames idle in runs >= 2s; starts idle for 2.2s (teaches waiting at the start); ends with 4.6s idle",
+          "episode_index": 215,
+          "details": {
+            "idle_fraction": 0.4358974358974359,
+            "idle_runs": 2,
+            "leading_idle_s": 2.2,
+            "trailing_idle_s": 4.6
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 235: 34% of frames idle in runs >= 2s; starts idle for 2.0s (teaches waiting at the start); ends with 3.0s idle",
+          "episode_index": 235,
+          "details": {
+            "idle_fraction": 0.3424657534246575,
+            "idle_runs": 2,
+            "leading_idle_s": 2.0,
+            "trailing_idle_s": 3.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 258: ends with 3.0s idle - trim if you want shorter episodes",
+          "episode_index": 258,
+          "details": {
+            "idle_fraction": 0.2727272727272727,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 262: ends with 3.4s idle - trim if you want shorter episodes",
+          "episode_index": 262,
+          "details": {
+            "idle_fraction": 0.2786885245901639,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.4
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 279: 31% of frames idle in runs >= 2s; ends with 4.0s idle",
+          "episode_index": 279,
+          "details": {
+            "idle_fraction": 0.3125,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 290: ends with 3.6s idle - trim if you want shorter episodes",
+          "episode_index": 290,
+          "details": {
+            "idle_fraction": 0.29508196721311475,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 300: ends with 2.2s idle - trim if you want shorter episodes",
+          "episode_index": 300,
+          "details": {
+            "idle_fraction": 0.1896551724137931,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 317: ends with 4.0s idle - trim if you want shorter episodes",
+          "episode_index": 317,
+          "details": {
+            "idle_fraction": 0.24691358024691357,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 323: ends with 2.6s idle - trim if you want shorter episodes",
+          "episode_index": 323,
+          "details": {
+            "idle_fraction": 0.2,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.6
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 325: 35% of frames idle in runs >= 2s; ends with 3.6s idle",
+          "episode_index": 325,
+          "details": {
+            "idle_fraction": 0.35294117647058826,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 337: ends with 3.6s idle - trim if you want shorter episodes",
+          "episode_index": 337,
+          "details": {
+            "idle_fraction": 0.24,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 339: ends with 2.8s idle - trim if you want shorter episodes",
+          "episode_index": 339,
+          "details": {
+            "idle_fraction": 0.2222222222222222,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.8
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 340: 45% of frames idle in runs >= 2s; starts idle for 2.0s (teaches waiting at the start); ends with 4.8s idle",
+          "episode_index": 340,
+          "details": {
+            "idle_fraction": 0.4473684210526316,
+            "idle_runs": 2,
+            "leading_idle_s": 2.0,
+            "trailing_idle_s": 4.8
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 350: 31% of frames idle in runs >= 2s; starts idle for 2.2s (teaches waiting at the start); ends with 2.2s idle",
+          "episode_index": 350,
+          "details": {
+            "idle_fraction": 0.3055555555555556,
+            "idle_runs": 2,
+            "leading_idle_s": 2.2,
+            "trailing_idle_s": 2.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 387: ends with 2.8s idle - trim if you want shorter episodes",
+          "episode_index": 387,
+          "details": {
+            "idle_fraction": 0.21212121212121213,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.8
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 391: ends with 2.4s idle - trim if you want shorter episodes",
+          "episode_index": 391,
+          "details": {
+            "idle_fraction": 0.16,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.4
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 467: ends with 3.2s idle - trim if you want shorter episodes",
+          "episode_index": 467,
+          "details": {
+            "idle_fraction": 0.25,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 469: ends with 3.2s idle - trim if you want shorter episodes",
+          "episode_index": 469,
+          "details": {
+            "idle_fraction": 0.2318840579710145,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.2
+          }
+        }
+      ],
+      "charge": 6
+    },
+    {
+      "id": "stuck-actuator",
+      "title": "Stuck actuators (joints that never move)",
+      "verdict": "INFO",
+      "weight": 10,
+      "weight_basis": "measured",
+      "summary": "every joint moves wherever the dataset uses it",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "joint 0 (motor_0) does not move in 6/250 episodes [27, 121, 144, 179, 258, 350] - a velocity command at rest - that axis was not driven in those episodes, not a dead motor",
+          "episode_index": null,
+          "details": {
+            "joint": 0,
+            "episodes": [
+              27,
+              121,
+              144,
+              179,
+              258,
+              350
+            ],
+            "share": 0.024
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "joint 2 (motor_2) does not move in 1/250 episodes [435] - a velocity command at rest - that axis was not driven in those episodes, not a dead motor",
+          "episode_index": null,
+          "details": {
+            "joint": 2,
+            "episodes": [
+              435
+            ],
+            "share": 0.004
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "joint 4 (motor_4) does not move in 41/250 episodes [13, 27, 46, 54, 77, 88, 106, 115]... - a velocity command at rest - that axis was not driven in those episodes, not a dead motor",
+          "episode_index": null,
+          "details": {
+            "joint": 4,
+            "episodes": [
+              13,
+              27,
+              46,
+              54,
+              77,
+              88,
+              106,
+              115,
+              121,
+              125,
+              127,
+              131,
+              140,
+              144,
+              154,
+              162,
+              164,
+              165,
+              167,
+              179,
+              194,
+              208,
+              215,
+              235,
+              258,
+              262,
+              279,
+              290,
+              300,
+              317,
+              323,
+              325,
+              337,
+              339,
+              350,
+              387,
+              391,
+              394,
+              450,
+              467,
+              469
+            ],
+            "share": 0.164
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "joint 5 (motor_5) does not move in 12/250 episodes [13, 106, 154, 164, 194, 258, 262, 279]... - a velocity command at rest - that axis was not driven in those episodes, not a dead motor",
+          "episode_index": null,
+          "details": {
+            "joint": 5,
+            "episodes": [
+              13,
+              106,
+              154,
+              164,
+              194,
+              258,
+              262,
+              279,
+              300,
+              340,
+              387,
+              467
+            ],
+            "share": 0.048
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "joint 6 (motor_6) does not move in 45/250 episodes [4, 12, 13, 27, 50, 54, 77, 83]... - a velocity command at rest - that axis was not driven in those episodes, not a dead motor",
+          "episode_index": null,
+          "details": {
+            "joint": 6,
+            "episodes": [
+              4,
+              12,
+              13,
+              27,
+              50,
+              54,
+              77,
+              83,
+              88,
+              98,
+              106,
+              115,
+              121,
+              125,
+              127,
+              131,
+              140,
+              144,
+              154,
+              162,
+              164,
+              165,
+              167,
+              179,
+              194,
+              208,
+              215,
+              235,
+              258,
+              262,
+              279,
+              290,
+              300,
+              317,
+              323,
+              325,
+              337,
+              339,
+              340,
+              350,
+              387,
+              391,
+              450,
+              467,
+              469
+            ],
+            "share": 0.18
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "joint 7 (motor_7) does not move in 83/250 episodes [2, 4, 12, 13, 21, 27, 29, 46]... - the task may not need it in every episode [dim looks like an unnamed gripper]",
+          "episode_index": null,
+          "details": {
+            "joint": 7,
+            "episodes": [
+              2,
+              4,
+              12,
+              13,
+              21,
+              27,
+              29,
+              46,
+              50,
+              54,
+              56,
+              75,
+              77,
+              83,
+              88,
+              94,
+              98,
+              102,
+              106,
+              108,
+              110,
+              112,
+              113,
+              115,
+              121,
+              125,
+              127,
+              131,
+              140,
+              144,
+              154,
+              162,
+              164,
+              165,
+              167,
+              179,
+              185,
+              194,
+              208,
+              215,
+              217,
+              235,
+              242,
+              256,
+              258,
+              262,
+              267,
+              271,
+              279,
+              281,
+              290,
+              296,
+              300,
+              304,
+              312,
+              317,
+              323,
+              325,
+              331,
+              335,
+              337,
+              339,
+              340,
+              350,
+              356,
+              366,
+              387,
+              391,
+              392,
+              396,
+              402,
+              433,
+              435,
+              450,
+              456,
+              458,
+              460,
+              462,
+              466,
+              467,
+              469,
+              473,
+              477
+            ],
+            "share": 0.332
+          }
+        }
+      ],
+      "charge": 0
+    },
+    {
+      "id": "action-saturation",
+      "title": "Action saturation (commands clipped at the limits)",
+      "verdict": "PASS",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "no continuous action dim pinned at a limit above 5% (7 dims checked)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "nan-and-normalization",
+      "title": "NaN / Inf and normalization hazards",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "placeholder",
+      "summary": "no NaN/Inf; all dims have usable variance",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "duplicate-and-leakage",
+      "title": "Duplicate episodes / train-eval leakage",
+      "verdict": "INFO",
+      "weight": 2,
+      "weight_basis": "measured",
+      "summary": "0 exact group(s), 0 pair(s) sharing motion, 7 near-duplicate pair(s)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "episodes 29 and 108: near-identical trajectories (downsampled, within 0.05 std RMS across dims) - possible re-recordings of the same run",
+          "episode_index": null,
+          "details": {
+            "episodes": [
+              29,
+              108
+            ],
+            "kind": "near"
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episodes 29 and 366: near-identical trajectories (downsampled, within 0.05 std RMS across dims) - possible re-recordings of the same run",
+          "episode_index": null,
+          "details": {
+            "episodes": [
+              29,
+              366
+            ],
+            "kind": "near"
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episodes 108 and 366: near-identical trajectories (downsampled, within 0.05 std RMS across dims) - possible re-recordings of the same run",
+          "episode_index": null,
+          "details": {
+            "episodes": [
+              108,
+              366
+            ],
+            "kind": "near"
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episodes 121 and 154: near-identical trajectories (downsampled, within 0.05 std RMS across dims) - possible re-recordings of the same run",
+          "episode_index": null,
+          "details": {
+            "episodes": [
+              121,
+              154
+            ],
+            "kind": "near"
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episodes 121 and 339: near-identical trajectories (downsampled, within 0.05 std RMS across dims) - possible re-recordings of the same run",
+          "episode_index": null,
+          "details": {
+            "episodes": [
+              121,
+              339
+            ],
+            "kind": "near"
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episodes 154 and 339: near-identical trajectories (downsampled, within 0.05 std RMS across dims) - possible re-recordings of the same run",
+          "episode_index": null,
+          "details": {
+            "episodes": [
+              154,
+              339
+            ],
+            "kind": "near"
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episodes 177 and 187: near-identical trajectories (downsampled, within 0.05 std RMS across dims) - possible re-recordings of the same run",
+          "episode_index": null,
+          "details": {
+            "episodes": [
+              177,
+              187
+            ],
+            "kind": "near"
+          }
+        }
+      ],
+      "charge": 0
+    },
+    {
+      "id": "outlier-episodes",
+      "title": "Outlier episodes (duration, jerk, velocity, static, end-pose)",
+      "verdict": "WARN",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "1 episode(s) to review, 60 mild, of 250; worst: [4, 12, 50, 77, 88, 98, 125, 127, 164, 290]",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "metrics": {
+          "duration_s": {
+            "0": 0.9304347826086956,
+            "2": 0.9661016949152542,
+            "4": 1.0606060606060606,
+            "6": 1.0300429184549358,
+            "8": 1.0380952380952382,
+            "10": 1.0096153846153846,
+            "12": 1.1666666666666667,
+            "13": 0.9848484848484849,
+            "15": 1.0769230769230769,
+            "17": 0.7980769230769231,
+            "19": 1.0,
+            "21": 1.2372881355932202,
+            "23": 0.9904761904761905,
+            "25": 0.8782608695652173,
+            "27": 0.9696969696969698,
+            "29": 1.0677966101694913,
+            "31": 0.991304347826087,
+            "33": 0.9565217391304348,
+            "35": 0.9903846153846154,
+            "37": 0.8669527896995709,
+            "38": 1.173913043478261,
+            "40": 1.0347826086956522,
+            "42": 1.0,
+            "44": 1.0987124463519315,
+            "46": 0.847457627118644,
+            "48": 1.0476190476190477,
+            "50": 0.8181818181818182,
+            "52": 1.0300429184549358,
+            "54": 1.1666666666666667,
+            "56": 1.0,
+            "58": 0.88412017167382,
+            "60": 0.7639484978540774,
+            "62": 0.8269230769230769,
+            "63": 1.2033898305084745,
+            "65": 0.96137339055794,
+            "67": 1.0557939914163093,
+            "69": 0.96137339055794,
+            "71": 1.0476190476190477,
+            "73": 1.0476190476190477,
+            "75": 1.11864406779661,
+            "77": 1.0454545454545456,
+            "79": 1.090128755364807,
+            "81": 1.1346153846153846,
+            "83": 1.1363636363636365,
+            "85": 0.9270386266094423,
+            "87": 1.0571428571428572,
+            "88": 0.9393939393939394,
+            "90": 0.978540772532189,
+            "92": 1.0576923076923077,
+            "94": 1.1016949152542372,
+            "96": 0.9423076923076923,
+            "98": 1.1666666666666667,
+            "100": 1.0192307692307692,
+            "102": 1.0,
+            "104": 1.0869565217391304,
+            "106": 1.0757575757575757,
+            "108": 1.0508474576271185,
+            "110": 0.9322033898305084,
+            "112": 1.1016949152542372,
+            "113": 0.983050847457627,
+            "115": 1.0454545454545456,
+            "117": 0.8695652173913043,
+            "119": 0.9098712446351932,
+            "121": 0.9696969696969698,
+            "123": 1.0476190476190477,
+            "125": 1.1818181818181819,
+            "127": 1.1666666666666667,
+            "129": 0.96137339055794,
+            "131": 0.893939393939394,
+            "133": 0.9652173913043478,
+            "135": 1.0214592274678114,
+            "137": 0.9699570815450645,
+            "139": 1.017391304347826,
+            "140": 1.0454545454545456,
+            "142": 0.9304347826086956,
+            "144": 0.9848484848484849,
+            "146": 1.253218884120172,
+            "148": 1.2446351931330473,
+            "150": 0.9957081545064379,
+            "152": 1.1565217391304348,
+            "154": 0.9393939393939394,
+            "156": 1.0214592274678114,
+            "158": 0.9478260869565218,
+            "160": 0.8269230769230769,
+            "162": 0.9090909090909092,
+            "164": 1.1212121212121213,
+            "165": 1.1818181818181819,
+            "167": 0.6666666666666667,
+            "169": 1.0347826086956522,
+            "171": 1.0,
+            "173": 0.9322033898305084,
+            "175": 0.9333333333333333,
+            "177": 1.0557939914163093,
+            "179": 1.0606060606060606,
+            "181": 0.923076923076923,
+            "183": 0.9523809523809523,
+            "185": 0.8983050847457626,
+            "187": 1.0695652173913044,
+            "189": 1.072961373390558,
+            "190": 0.9565217391304348,
+            "192": 0.9619047619047618,
+            "194": 0.9848484848484849,
+            "196": 1.0347826086956522,
+            "198": 1.072961373390558,
+            "200": 1.1525423728813557,
+            "202": 1.0214592274678114,
+            "204": 1.0608695652173912,
+            "206": 0.9428571428571428,
+            "208": 0.9545454545454546,
+            "210": 0.8846153846153845,
+            "212": 0.8269230769230769,
+            "214": 1.0300429184549358,
+            "215": 1.1818181818181819,
+            "217": 1.0169491525423728,
+            "219": 1.1346153846153846,
+            "221": 1.0761904761904764,
+            "223": 1.0865384615384617,
+            "225": 0.96137339055794,
+            "227": 1.090128755364807,
+            "229": 1.0857142857142859,
+            "231": 0.8956521739130435,
+            "233": 1.0673076923076923,
+            "235": 1.1060606060606062,
+            "237": 1.0,
+            "239": 0.9903846153846154,
+            "240": 0.9904761904761905,
+            "242": 1.0338983050847457,
+            "244": 0.9098712446351932,
+            "246": 1.0576923076923077,
+            "248": 1.0,
+            "250": 1.0192307692307692,
+            "252": 0.8412017167381975,
+            "254": 0.7980769230769231,
+            "256": 1.11864406779661,
+            "258": 0.8333333333333334,
+            "260": 1.1057692307692308,
+            "262": 0.9242424242424242,
+            "264": 0.9565217391304348,
+            "265": 1.0869565217391304,
+            "267": 0.9661016949152542,
+            "269": 0.9134615384615384,
+            "271": 1.1694915254237288,
+            "273": 1.0285714285714287,
+            "275": 1.0476190476190477,
+            "277": 1.0095238095238095,
+            "279": 0.9696969696969698,
+            "281": 1.0847457627118644,
+            "283": 1.0380952380952382,
+            "285": 1.1652173913043478,
+            "287": 0.9615384615384615,
+            "289": 1.090128755364807,
+            "290": 0.9242424242424242,
+            "292": 0.9565217391304348,
+            "294": 1.0557939914163093,
+            "296": 0.983050847457627,
+            "298": 0.9270386266094423,
+            "300": 0.8787878787878788,
+            "302": 0.8695652173913043,
+            "304": 0.9152542372881356,
+            "306": 1.1931330472103006,
+            "308": 0.6952789699570816,
+            "310": 0.7725321888412018,
+            "312": 1.0,
+            "314": 0.832618025751073,
+            "315": 1.0288461538461537,
+            "317": 1.2272727272727273,
+            "319": 1.0347826086956522,
+            "321": 0.9523809523809523,
+            "323": 0.9848484848484849,
+            "325": 0.7727272727272727,
+            "327": 1.0847457627118644,
+            "329": 0.8755364806866953,
+            "331": 1.0,
+            "333": 1.0643776824034337,
+            "335": 0.8813559322033898,
+            "337": 1.1363636363636365,
+            "339": 0.9545454545454546,
+            "340": 1.1515151515151516,
+            "342": 0.6608695652173913,
+            "344": 0.6826923076923076,
+            "346": 0.9098712446351932,
+            "348": 0.923076923076923,
+            "350": 1.090909090909091,
+            "352": 0.8412017167381975,
+            "354": 1.0192307692307692,
+            "356": 1.0508474576271185,
+            "358": 1.1416309012875538,
+            "360": 0.847457627118644,
+            "362": 0.9739130434782608,
+            "364": 1.0,
+            "366": 1.0508474576271185,
+            "367": 0.9619047619047618,
+            "369": 1.0,
+            "371": 1.019047619047619,
+            "373": 1.0987124463519315,
+            "375": 0.8173076923076923,
+            "377": 1.1845493562231761,
+            "379": 0.9238095238095237,
+            "381": 1.1130434782608696,
+            "383": 0.9619047619047618,
+            "385": 1.0434782608695652,
+            "387": 1.0,
+            "389": 0.9871244635193134,
+            "391": 1.1363636363636365,
+            "392": 0.7966101694915254,
+            "394": 0.8983050847457626,
+            "396": 0.847457627118644,
+            "398": 0.9903846153846154,
+            "400": 0.9043478260869565,
+            "402": 1.0508474576271185,
+            "404": 0.96137339055794,
+            "406": 0.9619047619047618,
+            "408": 0.9904761904761905,
+            "410": 1.017391304347826,
+            "412": 0.8846153846153845,
+            "414": 1.0,
+            "416": 0.9699570815450645,
+            "417": 1.1538461538461537,
+            "419": 0.9428571428571428,
+            "421": 0.8068669527896997,
+            "423": 0.9615384615384615,
+            "425": 1.0384615384615385,
+            "427": 1.0096153846153846,
+            "429": 0.9270386266094423,
+            "431": 1.0521739130434782,
+            "433": 1.0677966101694913,
+            "435": 0.7457627118644068,
+            "437": 1.0865384615384617,
+            "439": 1.1244635193133048,
+            "441": 0.9807692307692306,
+            "442": 1.0096153846153846,
+            "444": 1.0042918454935623,
+            "446": 0.9326923076923076,
+            "448": 0.8956521739130435,
+            "450": 0.8333333333333334,
+            "452": 1.0472103004291846,
+            "454": 1.0857142857142859,
+            "456": 1.0677966101694913,
+            "458": 1.2542372881355932,
+            "460": 0.8305084745762712,
+            "462": 0.9322033898305084,
+            "464": 1.0042918454935623,
+            "466": 0.983050847457627,
+            "467": 0.9696969696969698,
+            "469": 1.0454545454545456,
+            "471": 0.9619047619047618,
+            "473": 0.8813559322033898,
+            "475": 0.8269230769230769,
+            "477": 1.0847457627118644,
+            "479": 1.0288461538461537
+          },
+          "p95_jerk": {
+            "0": null,
+            "2": null,
+            "4": null,
+            "6": null,
+            "8": null,
+            "10": null,
+            "12": null,
+            "13": null,
+            "15": null,
+            "17": null,
+            "19": null,
+            "21": null,
+            "23": null,
+            "25": null,
+            "27": null,
+            "29": null,
+            "31": null,
+            "33": null,
+            "35": null,
+            "37": null,
+            "38": null,
+            "40": null,
+            "42": null,
+            "44": null,
+            "46": null,
+            "48": null,
+            "50": null,
+            "52": null,
+            "54": null,
+            "56": null,
+            "58": null,
+            "60": null,
+            "62": null,
+            "63": null,
+            "65": null,
+            "67": null,
+            "69": null,
+            "71": null,
+            "73": null,
+            "75": null,
+            "77": null,
+            "79": null,
+            "81": null,
+            "83": null,
+            "85": null,
+            "87": null,
+            "88": null,
+            "90": null,
+            "92": null,
+            "94": null,
+            "96": null,
+            "98": null,
+            "100": null,
+            "102": null,
+            "104": null,
+            "106": null,
+            "108": null,
+            "110": null,
+            "112": null,
+            "113": null,
+            "115": null,
+            "117": null,
+            "119": null,
+            "121": null,
+            "123": null,
+            "125": null,
+            "127": null,
+            "129": null,
+            "131": null,
+            "133": null,
+            "135": null,
+            "137": null,
+            "139": null,
+            "140": null,
+            "142": null,
+            "144": null,
+            "146": null,
+            "148": null,
+            "150": null,
+            "152": null,
+            "154": null,
+            "156": null,
+            "158": null,
+            "160": null,
+            "162": null,
+            "164": null,
+            "165": null,
+            "167": null,
+            "169": null,
+            "171": null,
+            "173": null,
+            "175": null,
+            "177": null,
+            "179": null,
+            "181": null,
+            "183": null,
+            "185": null,
+            "187": null,
+            "189": null,
+            "190": null,
+            "192": null,
+            "194": null,
+            "196": null,
+            "198": null,
+            "200": null,
+            "202": null,
+            "204": null,
+            "206": null,
+            "208": null,
+            "210": null,
+            "212": null,
+            "214": null,
+            "215": null,
+            "217": null,
+            "219": null,
+            "221": null,
+            "223": null,
+            "225": null,
+            "227": null,
+            "229": null,
+            "231": null,
+            "233": null,
+            "235": null,
+            "237": null,
+            "239": null,
+            "240": null,
+            "242": null,
+            "244": null,
+            "246": null,
+            "248": null,
+            "250": null,
+            "252": null,
+            "254": null,
+            "256": null,
+            "258": null,
+            "260": null,
+            "262": null,
+            "264": null,
+            "265": null,
+            "267": null,
+            "269": null,
+            "271": null,
+            "273": null,
+            "275": null,
+            "277": null,
+            "279": null,
+            "281": null,
+            "283": null,
+            "285": null,
+            "287": null,
+            "289": null,
+            "290": null,
+            "292": null,
+            "294": null,
+            "296": null,
+            "298": null,
+            "300": null,
+            "302": null,
+            "304": null,
+            "306": null,
+            "308": null,
+            "310": null,
+            "312": null,
+            "314": null,
+            "315": null,
+            "317": null,
+            "319": null,
+            "321": null,
+            "323": null,
+            "325": null,
+            "327": null,
+            "329": null,
+            "331": null,
+            "333": null,
+            "335": null,
+            "337": null,
+            "339": null,
+            "340": null,
+            "342": null,
+            "344": null,
+            "346": null,
+            "348": null,
+            "350": null,
+            "352": null,
+            "354": null,
+            "356": null,
+            "358": null,
+            "360": null,
+            "362": null,
+            "364": null,
+            "366": null,
+            "367": null,
+            "369": null,
+            "371": null,
+            "373": null,
+            "375": null,
+            "377": null,
+            "379": null,
+            "381": null,
+            "383": null,
+            "385": null,
+            "387": null,
+            "389": null,
+            "391": null,
+            "392": null,
+            "394": null,
+            "396": null,
+            "398": null,
+            "400": null,
+            "402": null,
+            "404": null,
+            "406": null,
+            "408": null,
+            "410": null,
+            "412": null,
+            "414": null,
+            "416": null,
+            "417": null,
+            "419": null,
+            "421": null,
+            "423": null,
+            "425": null,
+            "427": null,
+            "429": null,
+            "431": null,
+            "433": null,
+            "435": null,
+            "437": null,
+            "439": null,
+            "441": null,
+            "442": null,
+            "444": null,
+            "446": null,
+            "448": null,
+            "450": null,
+            "452": null,
+            "454": null,
+            "456": null,
+            "458": null,
+            "460": null,
+            "462": null,
+            "464": null,
+            "466": null,
+            "467": null,
+            "469": null,
+            "471": null,
+            "473": null,
+            "475": null,
+            "477": null,
+            "479": null
+          },
+          "peak_velocity": {
+            "0": null,
+            "2": null,
+            "4": null,
+            "6": null,
+            "8": null,
+            "10": null,
+            "12": null,
+            "13": null,
+            "15": null,
+            "17": null,
+            "19": null,
+            "21": null,
+            "23": null,
+            "25": null,
+            "27": null,
+            "29": null,
+            "31": null,
+            "33": null,
+            "35": null,
+            "37": null,
+            "38": null,
+            "40": null,
+            "42": null,
+            "44": null,
+            "46": null,
+            "48": null,
+            "50": null,
+            "52": null,
+            "54": null,
+            "56": null,
+            "58": null,
+            "60": null,
+            "62": null,
+            "63": null,
+            "65": null,
+            "67": null,
+            "69": null,
+            "71": null,
+            "73": null,
+            "75": null,
+            "77": null,
+            "79": null,
+            "81": null,
+            "83": null,
+            "85": null,
+            "87": null,
+            "88": null,
+            "90": null,
+            "92": null,
+            "94": null,
+            "96": null,
+            "98": null,
+            "100": null,
+            "102": null,
+            "104": null,
+            "106": null,
+            "108": null,
+            "110": null,
+            "112": null,
+            "113": null,
+            "115": null,
+            "117": null,
+            "119": null,
+            "121": null,
+            "123": null,
+            "125": null,
+            "127": null,
+            "129": null,
+            "131": null,
+            "133": null,
+            "135": null,
+            "137": null,
+            "139": null,
+            "140": null,
+            "142": null,
+            "144": null,
+            "146": null,
+            "148": null,
+            "150": null,
+            "152": null,
+            "154": null,
+            "156": null,
+            "158": null,
+            "160": null,
+            "162": null,
+            "164": null,
+            "165": null,
+            "167": null,
+            "169": null,
+            "171": null,
+            "173": null,
+            "175": null,
+            "177": null,
+            "179": null,
+            "181": null,
+            "183": null,
+            "185": null,
+            "187": null,
+            "189": null,
+            "190": null,
+            "192": null,
+            "194": null,
+            "196": null,
+            "198": null,
+            "200": null,
+            "202": null,
+            "204": null,
+            "206": null,
+            "208": null,
+            "210": null,
+            "212": null,
+            "214": null,
+            "215": null,
+            "217": null,
+            "219": null,
+            "221": null,
+            "223": null,
+            "225": null,
+            "227": null,
+            "229": null,
+            "231": null,
+            "233": null,
+            "235": null,
+            "237": null,
+            "239": null,
+            "240": null,
+            "242": null,
+            "244": null,
+            "246": null,
+            "248": null,
+            "250": null,
+            "252": null,
+            "254": null,
+            "256": null,
+            "258": null,
+            "260": null,
+            "262": null,
+            "264": null,
+            "265": null,
+            "267": null,
+            "269": null,
+            "271": null,
+            "273": null,
+            "275": null,
+            "277": null,
+            "279": null,
+            "281": null,
+            "283": null,
+            "285": null,
+            "287": null,
+            "289": null,
+            "290": null,
+            "292": null,
+            "294": null,
+            "296": null,
+            "298": null,
+            "300": null,
+            "302": null,
+            "304": null,
+            "306": null,
+            "308": null,
+            "310": null,
+            "312": null,
+            "314": null,
+            "315": null,
+            "317": null,
+            "319": null,
+            "321": null,
+            "323": null,
+            "325": null,
+            "327": null,
+            "329": null,
+            "331": null,
+            "333": null,
+            "335": null,
+            "337": null,
+            "339": null,
+            "340": null,
+            "342": null,
+            "344": null,
+            "346": null,
+            "348": null,
+            "350": null,
+            "352": null,
+            "354": null,
+            "356": null,
+            "358": null,
+            "360": null,
+            "362": null,
+            "364": null,
+            "366": null,
+            "367": null,
+            "369": null,
+            "371": null,
+            "373": null,
+            "375": null,
+            "377": null,
+            "379": null,
+            "381": null,
+            "383": null,
+            "385": null,
+            "387": null,
+            "389": null,
+            "391": null,
+            "392": null,
+            "394": null,
+            "396": null,
+            "398": null,
+            "400": null,
+            "402": null,
+            "404": null,
+            "406": null,
+            "408": null,
+            "410": null,
+            "412": null,
+            "414": null,
+            "416": null,
+            "417": null,
+            "419": null,
+            "421": null,
+            "423": null,
+            "425": null,
+            "427": null,
+            "429": null,
+            "431": null,
+            "433": null,
+            "435": null,
+            "437": null,
+            "439": null,
+            "441": null,
+            "442": null,
+            "444": null,
+            "446": null,
+            "448": null,
+            "450": null,
+            "452": null,
+            "454": null,
+            "456": null,
+            "458": null,
+            "460": null,
+            "462": null,
+            "464": null,
+            "466": null,
+            "467": null,
+            "469": null,
+            "471": null,
+            "473": null,
+            "475": null,
+            "477": null,
+            "479": null
+          },
+          "velocity_spike": {
+            "0": 1.0120171011636356,
+            "2": 0.9914494181821801,
+            "4": 1.7245017268633427,
+            "6": 0.9909442470212321,
+            "8": 1.0048128129323817,
+            "10": 0.9910487651924628,
+            "12": 1.7025786154681986,
+            "13": 1.136292417919608,
+            "15": 1.0051811150595753,
+            "17": 0.990269855964006,
+            "19": 1.0110565293994684,
+            "21": 0.9905809219498114,
+            "23": 1.0164678332885397,
+            "25": 1.4428210947531879,
+            "27": 0.9765287650234121,
+            "29": 1.0068086122973094,
+            "31": 1.0112481460467246,
+            "33": 0.9898020127213546,
+            "35": 0.9884059485770598,
+            "37": 1.0282223947601556,
+            "38": 1.0087670837439404,
+            "40": 1.0,
+            "42": 0.9894834811518898,
+            "44": 1.007221707926459,
+            "46": 0.9298459103532715,
+            "48": 1.0034590537621564,
+            "50": 1.9994040206587278,
+            "52": 0.9944854222036412,
+            "54": 1.2358110945139118,
+            "56": 0.9887070604513194,
+            "58": 1.089886542335801,
+            "60": 0.9897771274424901,
+            "62": 2.2540061875748556,
+            "63": 0.988838952429301,
+            "65": 0.998681080220185,
+            "67": 0.9943336220025681,
+            "69": 0.9944331631180259,
+            "71": 0.9909790864116423,
+            "73": 0.9874204915340281,
+            "75": 1.0031853156946478,
+            "77": 1.5287469698784997,
+            "79": 0.9979046595196146,
+            "81": 1.1537408662421154,
+            "83": 1.0188199882159663,
+            "85": 1.0806935742672599,
+            "87": 0.990506266113218,
+            "88": 1.8221289379533336,
+            "90": 1.0022073242352754,
+            "92": 0.9961975293895143,
+            "94": 0.9995470879246673,
+            "96": 1.0167289575708387,
+            "98": 1.636428091954853,
+            "100": 0.9929898169438887,
+            "102": 0.989826898000219,
+            "104": 1.7363902409890406,
+            "106": 1.0677819342244583,
+            "108": 0.9897522421636257,
+            "110": 0.9879654791411593,
+            "112": 0.9888489065408467,
+            "113": 1.0460736868074216,
+            "115": 1.3402080054830279,
+            "117": 1.8648804013497775,
+            "119": 1.2082699337770113,
+            "121": 1.191397016733298,
+            "123": 0.9967524711081912,
+            "125": 2.9016067730062276,
+            "127": 1.5653621776494868,
+            "129": 0.9882914762942834,
+            "131": 1.4852149765550247,
+            "133": 1.0081449517723295,
+            "135": 1.0339435203710894,
+            "137": 1.0698513992124503,
+            "139": 1.0157299847702093,
+            "140": 1.1548876833003014,
+            "142": 0.9968345925284439,
+            "144": 1.0923692636948361,
+            "146": 1.010419466260539,
+            "148": 1.0247882262768637,
+            "150": 0.9897497536357392,
+            "152": 1.0060197489573068,
+            "154": 2.2272691622018765,
+            "156": 1.0120842914165695,
+            "158": 1.0019933108370411,
+            "160": 0.9928479708543614,
+            "162": 1.232431659902762,
+            "164": 1.9010626730825975,
+            "165": 1.4432182592075988,
+            "167": 1.5041162056724202,
+            "169": 0.9966753267437115,
+            "171": 1.4793229387102054,
+            "173": 0.9937264211982759,
+            "175": 1.1757565687698912,
+            "177": 0.989495923791322,
+            "179": 1.234115004364846,
+            "181": 0.9871591961059516,
+            "183": 0.990264878908233,
+            "185": 0.9900931704840684,
+            "187": 1.0170041110480683,
+            "189": 0.9937612605886862,
+            "190": 1.0193234190382336,
+            "192": 1.0137889330187835,
+            "194": 1.28730834542816,
+            "196": 1.0062934870248157,
+            "198": 0.9925742327868526,
+            "200": 1.00025880690019,
+            "202": 1.0210380147519933,
+            "204": 0.9986611719970934,
+            "206": 0.9907227680393387,
+            "208": 1.361874389247431,
+            "210": 0.9972302684623884,
+            "212": 1.4077137414154288,
+            "214": 0.9947641373269229,
+            "215": 1.1133302368787739,
+            "217": 0.9982555419516032,
+            "219": 1.0428723584276485,
+            "221": 1.0276848727366839,
+            "223": 1.0470829476115109,
+            "225": 0.9880401349777526,
+            "227": 1.010942057116692,
+            "229": 0.984849842227332,
+            "231": 1.036394720339236,
+            "233": 1.0046275087867462,
+            "235": 1.1774961771460406,
+            "237": 0.9933556305431959,
+            "239": 1.0156005813201143,
+            "240": 1.0197549846420637,
+            "242": 0.9931266859776431,
+            "244": 1.4669603423564672,
+            "246": 0.987032281183743,
+            "248": 0.9911433292521477,
+            "250": 0.9900060720080429,
+            "252": 0.9923975473069151,
+            "254": 2.632621116652233,
+            "256": 0.989473527040344,
+            "258": 1.204196133589584,
+            "260": 0.9938234737858472,
+            "262": 1.2292703610668896,
+            "264": 1.3874974386616237,
+            "265": 1.0089686545027423,
+            "267": 0.9908720797125252,
+            "269": 0.9882964533500562,
+            "271": 1.1028956498128077,
+            "273": 1.0383830541205046,
+            "275": 0.9821906627920843,
+            "277": 0.9900782393167498,
+            "279": 0.9372963371459894,
+            "281": 0.985529210340331,
+            "283": 1.0062462049949732,
+            "285": 1.0101830561113267,
+            "287": 1.0104916335692458,
+            "289": 1.010991827674421,
+            "290": 1.7021626492083526,
+            "292": 0.9949258916395417,
+            "294": 0.9899015538368123,
+            "296": 0.9886995948676601,
+            "298": 0.9930470530852769,
+            "300": 1.2383821407880202,
+            "302": 1.1992927988873834,
+            "304": 1.001015319377669,
+            "306": 0.9905236858084232,
+            "308": 0.9987009884432765,
+            "310": 1.175127789335344,
+            "312": 0.9856660793740855,
+            "314": 1.0272573537074738,
+            "315": 1.0031722743574447,
+            "317": 0.9830001223393081,
+            "319": 1.0001916166472562,
+            "321": 0.991543982241865,
+            "323": 1.2424153876419164,
+            "325": 1.5419990841934748,
+            "327": 1.0316316779645833,
+            "329": 1.0084261554234977,
+            "331": 1.1827176937968051,
+            "333": 1.0145529110799216,
+            "335": 1.0371980579866915,
+            "337": 0.8568190482631539,
+            "339": 1.421196325613533,
+            "340": 2.2145951486460556,
+            "342": 2.9679651805178127,
+            "344": 3.983912911478086,
+            "346": 1.013652063985029,
+            "348": 1.0031753615831018,
+            "350": 1.2512604441521047,
+            "352": 0.9904291217487383,
+            "354": 1.5156557076712966,
+            "356": 1.0069877863051333,
+            "358": 1.0389833177381893,
+            "360": 0.989911507948358,
+            "362": 1.0080429221289853,
+            "364": 1.0080777615193957,
+            "366": 1.0107803028040732,
+            "367": 1.0300439971730324,
+            "369": 0.9890255920207842,
+            "371": 0.9911607489473527,
+            "373": 1.0233025751286569,
+            "375": 1.4361189591528354,
+            "377": 1.0277943679636874,
+            "379": 1.0278192532425519,
+            "381": 1.019151710614069,
+            "383": 1.048845993582126,
+            "385": 1.0404214524580269,
+            "387": 2.3726582794793267,
+            "389": 1.0043275499945252,
+            "391": 1.5020051313445018,
+            "392": 0.9902524362688008,
+            "394": 0.9965907167955724,
+            "396": 1.000268761011736,
+            "398": 0.995679915589134,
+            "400": 1.0151103413264848,
+            "402": 0.9944381401737988,
+            "404": 0.9972601307970257,
+            "406": 1.0126406062611695,
+            "408": 1.0136719722081207,
+            "410": 1.005945157531905,
+            "412": 0.9900210031753616,
+            "414": 1.8509873896353362,
+            "416": 1.0011696081066284,
+            "417": 1.1378762139229812,
+            "419": 0.9906630433700641,
+            "421": 1.1121544257842317,
+            "423": 1.0401483359660482,
+            "425": 1.0045987995341477,
+            "427": 1.2448521628131535,
+            "429": 0.9979693612446621,
+            "431": 1.1907657281795585,
+            "433": 0.9956002826967679,
+            "435": 0.9307940394780064,
+            "437": 0.9995918814266233,
+            "439": 0.9904888464180129,
+            "441": 1.1181920130656016,
+            "442": 1.0151227839659172,
+            "444": 1.008321637252267,
+            "446": 0.9927061247648341,
+            "448": 1.5490241844960053,
+            "450": 1.9149602782793058,
+            "452": 0.9936791391684335,
+            "454": 1.0260225361085396,
+            "456": 0.9886274275589533,
+            "458": 1.0434161017708365,
+            "460": 0.9659146335393834,
+            "462": 0.9895058779028678,
+            "464": 1.0178303023063677,
+            "466": 0.9884407879674699,
+            "467": 1.0021360612769756,
+            "469": 1.6971467052265155,
+            "471": 0.9888041130388907,
+            "473": 0.989008172325579,
+            "475": 1.1580578022141923,
+            "477": 0.9897721503867173,
+            "479": 1.0021923930679568
+          },
+          "static_fraction": {
+            "0": 0.05660377358490566,
+            "2": 0.07142857142857142,
+            "4": 0.2753623188405797,
+            "6": 0.06722689075630252,
+            "8": 0.046296296296296294,
+            "10": 0.0673076923076923,
+            "12": 0.34210526315789475,
+            "13": 0.265625,
+            "15": 0.08108108108108109,
+            "17": 0.08536585365853659,
+            "19": 0.019417475728155338,
+            "21": 0.05555555555555555,
+            "23": 0.038834951456310676,
+            "25": 0.06,
+            "27": 0.2857142857142857,
+            "29": 0.03225806451612903,
+            "31": 0.07079646017699115,
+            "33": 0.07339449541284404,
+            "35": 0.06862745098039216,
+            "37": 0.03,
+            "38": 0.03731343283582089,
+            "40": 0.0423728813559322,
+            "42": 0.038834951456310676,
+            "44": 0.031496062992125984,
+            "46": 0.061224489795918366,
+            "48": 0.05504587155963303,
+            "50": 0.2641509433962264,
+            "52": 0.05042016806722689,
+            "54": 0.42105263157894735,
+            "56": 0.06896551724137931,
+            "58": 0.049019607843137254,
+            "60": 0.03409090909090909,
+            "62": 0.08235294117647059,
+            "63": 0.07142857142857142,
+            "65": 0.05405405405405406,
+            "67": 0.040983606557377046,
+            "69": 0.07207207207207207,
+            "71": 0.05504587155963303,
+            "73": 0.01834862385321101,
+            "75": 0.07692307692307693,
+            "77": 0.3235294117647059,
+            "79": 0.023809523809523808,
+            "81": 0.06837606837606838,
+            "83": 0.2972972972972973,
+            "85": 0.056074766355140186,
+            "87": 0.09090909090909091,
+            "88": 0.21311475409836064,
+            "90": 0.035398230088495575,
+            "92": 0.05504587155963303,
+            "94": 0.0625,
+            "96": 0.030927835051546393,
+            "98": 0.5263157894736842,
+            "100": 0.047619047619047616,
+            "102": 0.06896551724137931,
+            "104": 0.056451612903225805,
+            "106": 0.22857142857142856,
+            "108": 0.04918032786885246,
+            "110": 0.07407407407407407,
+            "112": 0.03125,
+            "113": 0.05263157894736842,
+            "115": 0.2647058823529412,
+            "117": 0.030303030303030304,
+            "119": 0.0761904761904762,
+            "121": 0.2698412698412698,
+            "123": 0.05504587155963303,
+            "125": 0.42857142857142855,
+            "127": 0.27631578947368424,
+            "129": 0.05405405405405406,
+            "131": 0.3448275862068966,
+            "133": 0.08181818181818182,
+            "135": 0.059322033898305086,
+            "137": 0.026785714285714284,
+            "139": 0.0603448275862069,
+            "140": 0.25,
+            "142": 0.04716981132075472,
+            "144": 0.359375,
+            "146": 0.027586206896551724,
+            "148": 0.04861111111111111,
+            "150": 0.02608695652173913,
+            "152": 0.08333333333333333,
+            "154": 0.19672131147540983,
+            "156": 0.059322033898305086,
+            "158": 0.046296296296296294,
+            "160": 0.07058823529411765,
+            "162": 0.3220338983050847,
+            "164": 0.2876712328767123,
+            "165": 0.2597402597402597,
+            "167": 0.2558139534883721,
+            "169": 0.059322033898305086,
+            "171": 0.07017543859649122,
+            "173": 0.09259259259259259,
+            "175": 0.07216494845360824,
+            "177": 0.040983606557377046,
+            "179": 0.34782608695652173,
+            "181": 0.08421052631578947,
+            "183": 0.030303030303030304,
+            "185": 0.038461538461538464,
+            "187": 0.040983606557377046,
+            "189": 0.04032258064516129,
+            "190": 0.03669724770642202,
+            "192": 0.05,
+            "194": 0.34375,
+            "196": 0.059322033898305086,
+            "198": 0.024193548387096774,
+            "200": 0.05970149253731343,
+            "202": 0.0423728813559322,
+            "204": 0.06611570247933884,
+            "206": 0.04081632653061224,
+            "208": 0.3709677419354839,
+            "210": 0.054945054945054944,
+            "212": 0.10588235294117647,
+            "214": 0.05042016806722689,
+            "215": 0.45454545454545453,
+            "217": 0.0847457627118644,
+            "219": 0.10256410256410256,
+            "221": 0.044642857142857144,
+            "223": 0.017857142857142856,
+            "225": 0.018018018018018018,
+            "227": 0.031746031746031744,
+            "229": 0.05309734513274336,
+            "231": 0.049019607843137254,
+            "233": 0.02727272727272727,
+            "235": 0.3333333333333333,
+            "237": 0.04807692307692308,
+            "239": 0.0784313725490196,
+            "240": 0.05825242718446602,
+            "242": 0.1,
+            "244": 0.05714285714285714,
+            "246": 0.03669724770642202,
+            "248": 0.04807692307692308,
+            "250": 0.05714285714285714,
+            "252": 0.041237113402061855,
+            "254": 0.0975609756097561,
+            "256": 0.07692307692307693,
+            "258": 0.3148148148148148,
+            "260": 0.05263157894736842,
+            "262": 0.3333333333333333,
+            "264": 0.05504587155963303,
+            "265": 0.056451612903225805,
+            "267": 0.03571428571428571,
+            "269": 0.05319148936170213,
+            "271": 0.029411764705882353,
+            "273": 0.07476635514018691,
+            "275": 0.07339449541284404,
+            "277": 0.0380952380952381,
+            "279": 0.31746031746031744,
+            "281": 0.07936507936507936,
+            "283": 0.06481481481481481,
+            "285": 0.05263157894736842,
+            "287": 0.050505050505050504,
+            "289": 0.03968253968253968,
+            "290": 0.36666666666666664,
+            "292": 0.05504587155963303,
+            "294": 0.06557377049180328,
+            "296": 0.08771929824561403,
+            "298": 0.056074766355140186,
+            "300": 0.22807017543859648,
+            "302": 0.0707070707070707,
+            "304": 0.05660377358490566,
+            "306": 0.043478260869565216,
+            "308": 0.0625,
+            "310": 0.0449438202247191,
+            "312": 0.06896551724137931,
+            "314": 0.052083333333333336,
+            "315": 0.04716981132075472,
+            "317": 0.375,
+            "319": 0.0423728813559322,
+            "321": 0.06060606060606061,
+            "323": 0.3125,
+            "325": 0.36,
+            "327": 0.09523809523809523,
+            "329": 0.039603960396039604,
+            "331": 0.05172413793103448,
+            "333": 0.04878048780487805,
+            "335": 0.0392156862745098,
+            "337": 0.2702702702702703,
+            "339": 0.2903225806451613,
+            "340": 0.44,
+            "342": 0.06666666666666667,
+            "344": 0.07142857142857142,
+            "346": 0.05714285714285714,
+            "348": 0.031578947368421054,
+            "350": 0.29577464788732394,
+            "352": 0.030927835051546393,
+            "354": 0.05714285714285714,
+            "356": 0.08196721311475409,
+            "358": 0.03787878787878788,
+            "360": 0.08163265306122448,
+            "362": 0.09009009009009009,
+            "364": 0.038834951456310676,
+            "366": 0.04918032786885246,
+            "367": 0.05,
+            "369": 0.04807692307692308,
+            "371": 0.04716981132075472,
+            "373": 0.031496062992125984,
+            "375": 0.11904761904761904,
+            "377": 0.043795620437956206,
+            "379": 0.052083333333333336,
+            "381": 0.047244094488188976,
+            "383": 0.05,
+            "385": 0.05042016806722689,
+            "387": 0.23076923076923078,
+            "389": 0.02631578947368421,
+            "391": 0.21621621621621623,
+            "392": 0.08695652173913043,
+            "394": 0.09615384615384616,
+            "396": 0.061224489795918366,
+            "398": 0.049019607843137254,
+            "400": 0.05825242718446602,
+            "402": 0.04918032786885246,
+            "404": 0.05405405405405406,
+            "406": 0.05,
+            "408": 0.038834951456310676,
+            "410": 0.04310344827586207,
+            "412": 0.04395604395604396,
+            "414": 0.06140350877192982,
+            "416": 0.044642857142857144,
+            "417": 0.09243697478991597,
+            "419": 0.030612244897959183,
+            "421": 0.021505376344086023,
+            "423": 0.030303030303030304,
+            "425": 0.11214953271028037,
+            "427": 0.04807692307692308,
+            "429": 0.056074766355140186,
+            "431": 0.041666666666666664,
+            "433": 0.06451612903225806,
+            "435": 0.06976744186046512,
+            "437": 0.0625,
+            "439": 0.038461538461538464,
+            "441": 0.0594059405940594,
+            "442": 0.0673076923076923,
+            "444": 0.017241379310344827,
+            "446": 0.03125,
+            "448": 0.06862745098039216,
+            "450": 0.25925925925925924,
+            "452": 0.01652892561983471,
+            "454": 0.035398230088495575,
+            "456": 0.06451612903225806,
+            "458": 0.0410958904109589,
+            "460": 0.08333333333333333,
+            "462": 0.037037037037037035,
+            "464": 0.04310344827586207,
+            "466": 0.08771929824561403,
+            "467": 0.3333333333333333,
+            "469": 0.3235294117647059,
+            "471": 0.07,
+            "473": 0.058823529411764705,
+            "475": 0.047058823529411764,
+            "477": 0.047619047619047616,
+            "479": 0.04716981132075472
+          },
+          "end_pose_deviation": {
+            "0": 0.15489164641752273,
+            "2": 0.2789874888251178,
+            "4": 0.22312567947821288,
+            "6": 0.3529294755449213,
+            "8": 0.31353025191382733,
+            "10": 0.16527155345628888,
+            "12": 0.1894270970181653,
+            "13": 0.42171469059458233,
+            "15": 0.4589268676336439,
+            "17": 0.20096877537916563,
+            "19": 0.1041270049800614,
+            "21": 0.16334708273671344,
+            "23": 0.2325320359459818,
+            "25": 0.29946143064660014,
+            "27": 0.33797836583188445,
+            "29": 0.3618334536138981,
+            "31": 0.38668063978206146,
+            "33": 0.3030694852926401,
+            "35": 0.2396765001406888,
+            "37": 0.26604656325509923,
+            "38": 0.25766025617421323,
+            "40": 0.2946986719521833,
+            "42": 0.1629738452180095,
+            "44": 0.28028450431308255,
+            "46": 0.4482346764674876,
+            "48": 0.2236596187444019,
+            "50": 0.1256045075100638,
+            "52": 0.21737062648864275,
+            "54": 0.07475014762922795,
+            "56": 0.21914966711048364,
+            "58": 0.5263150745889232,
+            "60": 0.3123323767674213,
+            "62": 0.11213853324477753,
+            "63": 1.0,
+            "65": 0.22936571420766483,
+            "67": 0.27465652960739395,
+            "69": 0.2589294798405566,
+            "71": 0.3070420502998759,
+            "73": 0.39622514309113815,
+            "75": 0.40646156769476605,
+            "77": 0.18915454540171725,
+            "79": 0.34811011746082227,
+            "81": 0.16240302857885858,
+            "83": 0.3772013865347282,
+            "85": 0.3712385577222038,
+            "87": 0.14197157021302015,
+            "88": 0.20533643207259905,
+            "90": 0.45687171760469364,
+            "92": 0.2399289505042335,
+            "94": 0.37607133066935317,
+            "96": 0.11586555721876236,
+            "98": 0.22773854872207341,
+            "100": 0.11284006225248994,
+            "102": 0.3053743457291399,
+            "104": 0.14399825182542014,
+            "106": 0.262701205697587,
+            "108": 0.2948714066713517,
+            "110": 0.33297012473013754,
+            "112": 0.49946986756334605,
+            "113": 0.4446934470704629,
+            "115": 0.3230439112778095,
+            "117": 0.1562255393649141,
+            "119": 0.3739482158488018,
+            "121": 0.15191363460701152,
+            "123": 0.2274065644294104,
+            "125": 0.5782853094054177,
+            "127": 0.10826671527562254,
+            "129": 0.3927243058373517,
+            "131": 0.15994954129212657,
+            "133": 0.3503618688683785,
+            "135": 0.1534006949573409,
+            "137": 0.32349497443730507,
+            "139": 0.23537390832873917,
+            "140": 0.14858188021548,
+            "142": 0.2461497333910397,
+            "144": 0.16874129692692758,
+            "146": 0.26611861659297253,
+            "148": 0.36947531651641613,
+            "150": 0.3332778322598904,
+            "152": 0.14546953039815866,
+            "154": 0.37591200042296147,
+            "156": 0.24833342452439863,
+            "158": 0.2721667041936791,
+            "160": 0.16996458101591172,
+            "162": 0.15996453650159168,
+            "164": 0.3638288697088681,
+            "165": 0.399424845351329,
+            "167": 0.367424449273031,
+            "169": 0.3534010556699204,
+            "171": 0.799917386762373,
+            "173": 1.0,
+            "175": 0.46097400886772305,
+            "177": 0.22624319097553025,
+            "179": 0.3673364305893321,
+            "181": 0.16678157120852172,
+            "183": 0.12261565650160541,
+            "185": 0.4170237396210284,
+            "187": 0.4718966031369481,
+            "189": 0.10763306843132904,
+            "190": 0.31297954037468145,
+            "192": 0.38815334731426004,
+            "194": 0.30935691599523074,
+            "196": 0.33891835314751534,
+            "198": 0.29825881204714666,
+            "200": 1.0,
+            "202": 0.23615964097237466,
+            "204": 0.1910535638673824,
+            "206": 0.436651437713927,
+            "208": 0.34891888831851975,
+            "210": 0.3025345452200697,
+            "212": 0.19565990957686125,
+            "214": 0.3866015770914026,
+            "215": 0.3095980224814759,
+            "217": 0.1581169852736095,
+            "219": 0.1403961719345997,
+            "221": 0.17314974456710544,
+            "223": 0.14012060673786048,
+            "225": 0.28099594327271354,
+            "227": 0.339115423471134,
+            "229": 0.2777487154138011,
+            "231": 0.2552559971674401,
+            "233": 0.2564013545874966,
+            "235": 0.33442510541941645,
+            "237": 0.32446609727934345,
+            "239": 0.13381042400496967,
+            "240": 0.45877958186575335,
+            "242": 0.42384132957494486,
+            "244": 0.5750601386650598,
+            "246": 0.17366535328333596,
+            "248": 0.16607975073760078,
+            "250": 0.10249589005629121,
+            "252": 0.3790637361471571,
+            "254": 0.2188144208067899,
+            "256": 0.2383847075032744,
+            "258": 0.17157144281988196,
+            "260": 0.14742731416399443,
+            "262": 0.32834549980161476,
+            "264": 0.5986488611829492,
+            "265": 0.19641652866439815,
+            "267": 0.29377501533082556,
+            "269": 0.11355827034538717,
+            "271": 0.4539310543289028,
+            "273": 0.22404117711733285,
+            "275": 0.37965338137664073,
+            "277": 0.2009998791052694,
+            "279": 0.44450422964155917,
+            "281": 0.09892657897456093,
+            "283": 0.11481157602410628,
+            "285": 0.26051414973834286,
+            "287": 0.2073672856204383,
+            "289": 0.31642281987626586,
+            "290": 0.08667213122522577,
+            "292": 0.2638488917352766,
+            "294": 0.10534232752536167,
+            "296": 0.06649956778155591,
+            "298": 0.32992155169796644,
+            "300": 0.19114024152722722,
+            "302": 0.6328900096519866,
+            "304": 0.3678936562686464,
+            "306": 0.3103070095256764,
+            "308": 0.43050764934395763,
+            "310": 0.3752362830206997,
+            "312": 0.39764598140817065,
+            "314": 0.44615984099122846,
+            "315": 0.19465055858119643,
+            "317": 0.17209907879888944,
+            "319": 0.2842543855585957,
+            "321": 0.22565614354560862,
+            "323": 0.2487909951628809,
+            "325": 0.2900301972364564,
+            "327": 1.0,
+            "329": 0.2756028182479502,
+            "331": 0.44205057380163526,
+            "333": 0.18843228436478057,
+            "335": 0.362371800303338,
+            "337": 0.43701955547665006,
+            "339": 0.3726308993155172,
+            "340": 0.3773691210504998,
+            "342": 0.25559017832377934,
+            "344": 0.31867581225135727,
+            "346": 0.3852073006988819,
+            "348": 0.20921125771049592,
+            "350": 0.15426595749646854,
+            "352": 0.2416666293761308,
+            "354": 0.18896163833143206,
+            "356": 0.5328870512276814,
+            "358": 0.19680051497373655,
+            "360": 1.0,
+            "362": 0.30531033399024315,
+            "364": 0.11016211562038222,
+            "366": 0.2007580485961515,
+            "367": 0.22721820891393213,
+            "369": 0.20366988613637255,
+            "371": 0.06637991881723006,
+            "373": 0.18861853189743305,
+            "375": 0.4126859167092607,
+            "377": 0.2734921505954868,
+            "379": 0.3653437021613893,
+            "381": 0.27886753489283916,
+            "383": 0.4746491721754302,
+            "385": 0.20250645860707522,
+            "387": 0.47932099468604455,
+            "389": 0.22834843314718056,
+            "391": 0.2923183295252024,
+            "392": 0.3632404522494324,
+            "394": 1.0,
+            "396": 0.36313327379217136,
+            "398": 0.17045312718743058,
+            "400": 0.2843303032017513,
+            "402": 0.12272893815071757,
+            "404": 0.3575913726362484,
+            "406": 0.5174047426372921,
+            "408": 0.2946902028682443,
+            "410": 0.29118878562916783,
+            "412": 0.13066457854415622,
+            "414": 0.6329234297867788,
+            "416": 0.07662470858633973,
+            "417": 0.23339838155663928,
+            "419": 0.12401096921396645,
+            "421": 0.31413061735991954,
+            "423": 0.15476571190444086,
+            "425": 0.10272059462548037,
+            "427": 0.25405542172901685,
+            "429": 0.2365220634275998,
+            "431": 0.49429922766627826,
+            "433": 0.34247272412340496,
+            "435": 0.372241914656916,
+            "437": 0.1627039924193616,
+            "439": 0.32697464351682426,
+            "441": 0.17539830930895106,
+            "442": 0.12257017026515961,
+            "444": 0.5124315592279222,
+            "446": 0.27484824855133183,
+            "448": 0.711096872966934,
+            "450": 0.32976079138624215,
+            "452": 0.45704465518723675,
+            "454": 0.35312485897774615,
+            "456": 0.1330357764626792,
+            "458": 0.4847514586973688,
+            "460": 0.40112378031297635,
+            "462": 0.40515596048105446,
+            "464": 0.1425329334447798,
+            "466": 0.14737993541063604,
+            "467": 0.07959473100017636,
+            "469": 0.17959361871075358,
+            "471": 0.3274443399810359,
+            "473": 0.3614572733953273,
+            "475": 0.14667722260286037,
+            "477": 0.26075998795760374,
+            "479": 0.19017671239141223
+          }
+        },
+        "flagged": {
+          "4": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "12": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "13": [
+            "static_fraction"
+          ],
+          "27": [
+            "static_fraction"
+          ],
+          "50": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "54": [
+            "static_fraction"
+          ],
+          "62": [
+            "velocity_spike"
+          ],
+          "63": [
+            "end_pose_deviation"
+          ],
+          "77": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "83": [
+            "static_fraction"
+          ],
+          "88": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "98": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "104": [
+            "velocity_spike"
+          ],
+          "106": [
+            "static_fraction"
+          ],
+          "115": [
+            "static_fraction"
+          ],
+          "117": [
+            "velocity_spike"
+          ],
+          "121": [
+            "static_fraction"
+          ],
+          "125": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "127": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "131": [
+            "static_fraction"
+          ],
+          "140": [
+            "static_fraction"
+          ],
+          "144": [
+            "static_fraction"
+          ],
+          "154": [
+            "velocity_spike"
+          ],
+          "162": [
+            "static_fraction"
+          ],
+          "164": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "165": [
+            "static_fraction"
+          ],
+          "167": [
+            "static_fraction"
+          ],
+          "171": [
+            "end_pose_deviation"
+          ],
+          "173": [
+            "end_pose_deviation"
+          ],
+          "179": [
+            "static_fraction"
+          ],
+          "194": [
+            "static_fraction"
+          ],
+          "200": [
+            "end_pose_deviation"
+          ],
+          "208": [
+            "static_fraction"
+          ],
+          "215": [
+            "static_fraction"
+          ],
+          "235": [
+            "static_fraction"
+          ],
+          "254": [
+            "velocity_spike"
+          ],
+          "258": [
+            "static_fraction"
+          ],
+          "262": [
+            "static_fraction"
+          ],
+          "279": [
+            "static_fraction"
+          ],
+          "290": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "300": [
+            "static_fraction"
+          ],
+          "317": [
+            "static_fraction"
+          ],
+          "323": [
+            "static_fraction"
+          ],
+          "325": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "327": [
+            "end_pose_deviation"
+          ],
+          "337": [
+            "static_fraction"
+          ],
+          "339": [
+            "static_fraction"
+          ],
+          "340": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "342": [
+            "velocity_spike"
+          ],
+          "344": [
+            "velocity_spike"
+          ],
+          "350": [
+            "static_fraction"
+          ],
+          "354": [
+            "velocity_spike"
+          ],
+          "360": [
+            "end_pose_deviation"
+          ],
+          "387": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "391": [
+            "static_fraction"
+          ],
+          "394": [
+            "end_pose_deviation"
+          ],
+          "414": [
+            "velocity_spike"
+          ],
+          "448": [
+            "velocity_spike",
+            "end_pose_deviation"
+          ],
+          "450": [
+            "velocity_spike",
+            "static_fraction"
+          ],
+          "467": [
+            "static_fraction"
+          ],
+          "469": [
+            "velocity_spike",
+            "static_fraction"
+          ]
+        },
+        "robustness": {
+          "probed": [
+            "unit-milli",
+            "unit-kilo",
+            "order-reversed",
+            "half-sample"
+          ]
+        }
+      },
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "episode 4: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 4,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 12: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 12,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 50: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 50,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 77: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 77,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 88: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 88,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 98: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 98,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 125: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 125,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 127: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 127,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 164: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 164,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 290: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 290,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 325: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 325,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 340: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 340,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 387: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 387,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 448: IQR outlier on velocity_spike, end_pose_deviation",
+          "episode_index": 448,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 450: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 450,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 469: IQR outlier on velocity_spike, static_fraction",
+          "episode_index": 469,
+          "details": {
+            "metrics": [
+              "velocity_spike",
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 13: IQR outlier on static_fraction",
+          "episode_index": 13,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 27: IQR outlier on static_fraction",
+          "episode_index": 27,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 54: IQR outlier on static_fraction",
+          "episode_index": 54,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 62: IQR outlier on velocity_spike",
+          "episode_index": 62,
+          "details": {
+            "metrics": [
+              "velocity_spike"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 63: IQR outlier on end_pose_deviation",
+          "episode_index": 63,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 83: IQR outlier on static_fraction",
+          "episode_index": 83,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 104: IQR outlier on velocity_spike",
+          "episode_index": 104,
+          "details": {
+            "metrics": [
+              "velocity_spike"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 106: IQR outlier on static_fraction",
+          "episode_index": 106,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 115: IQR outlier on static_fraction",
+          "episode_index": 115,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 117: IQR outlier on velocity_spike",
+          "episode_index": 117,
+          "details": {
+            "metrics": [
+              "velocity_spike"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 121: IQR outlier on static_fraction",
+          "episode_index": 121,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 131: IQR outlier on static_fraction",
+          "episode_index": 131,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 140: IQR outlier on static_fraction",
+          "episode_index": 140,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 144: IQR outlier on static_fraction",
+          "episode_index": 144,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 154: IQR outlier on velocity_spike",
+          "episode_index": 154,
+          "details": {
+            "metrics": [
+              "velocity_spike"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 162: IQR outlier on static_fraction",
+          "episode_index": 162,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 165: IQR outlier on static_fraction",
+          "episode_index": 165,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 167: IQR outlier on static_fraction",
+          "episode_index": 167,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 171: IQR outlier on end_pose_deviation",
+          "episode_index": 171,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 173: IQR outlier on end_pose_deviation",
+          "episode_index": 173,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 179: IQR outlier on static_fraction",
+          "episode_index": 179,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 194: IQR outlier on static_fraction",
+          "episode_index": 194,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 200: IQR outlier on end_pose_deviation",
+          "episode_index": 200,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 208: IQR outlier on static_fraction",
+          "episode_index": 208,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 215: IQR outlier on static_fraction",
+          "episode_index": 215,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 235: IQR outlier on static_fraction",
+          "episode_index": 235,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 254: IQR outlier on velocity_spike",
+          "episode_index": 254,
+          "details": {
+            "metrics": [
+              "velocity_spike"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 258: IQR outlier on static_fraction",
+          "episode_index": 258,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 262: IQR outlier on static_fraction",
+          "episode_index": 262,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 279: IQR outlier on static_fraction",
+          "episode_index": 279,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 300: IQR outlier on static_fraction",
+          "episode_index": 300,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 317: IQR outlier on static_fraction",
+          "episode_index": 317,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 323: IQR outlier on static_fraction",
+          "episode_index": 323,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 327: IQR outlier on end_pose_deviation",
+          "episode_index": 327,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 337: IQR outlier on static_fraction",
+          "episode_index": 337,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 339: IQR outlier on static_fraction",
+          "episode_index": 339,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 342: IQR outlier on velocity_spike",
+          "episode_index": 342,
+          "details": {
+            "metrics": [
+              "velocity_spike"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 344: IQR outlier on velocity_spike",
+          "episode_index": 344,
+          "details": {
+            "metrics": [
+              "velocity_spike"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 350: IQR outlier on static_fraction",
+          "episode_index": 350,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 354: IQR outlier on velocity_spike",
+          "episode_index": 354,
+          "details": {
+            "metrics": [
+              "velocity_spike"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 360: IQR outlier on end_pose_deviation",
+          "episode_index": 360,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 391: IQR outlier on static_fraction",
+          "episode_index": 391,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 394: IQR outlier on end_pose_deviation",
+          "episode_index": 394,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 414: IQR outlier on velocity_spike",
+          "episode_index": 414,
+          "details": {
+            "metrics": [
+              "velocity_spike"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 467: IQR outlier on static_fraction",
+          "episode_index": 467,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        }
+      ],
+      "charge": 6
+    },
+    {
+      "id": "embedded-images",
+      "title": "Embedded images in the parquet shards",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "no image features declared",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "camera-coverage",
+      "title": "Per-episode camera coverage",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "1 camera(s) over 250 episodes; 0 missing segments",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "episode-file-pointers",
+      "title": "Episode file pointers (v3 shard metadata)",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "every shard pointer matches its file's contents (480 episodes, 1 shard(s))",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "broken": [],
+        "judged": 480,
+        "catalogued": 480,
+        "local_shards": 1
+      },
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "video-file-pointers",
+      "title": "Video file pointers (metadata vs repo contents)",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "all 1 metadata-referenced video files exist (the repo file listing)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "referenced": 1,
+        "missing": 0
+      },
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "task-strings",
+      "title": "Task strings",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "250 episodes, 6 tasks in meta/tasks; 0 finding(s)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "reward-done",
+      "title": "Reward / done fields",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "reward and done present",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "visual-quality",
+      "title": "Visual quality (blur, lighting)",
+      "verdict": "WARN",
+      "weight": 6,
+      "weight_basis": "placeholder",
+      "summary": "250 episodes x 1 camera(s) sampled; median blur observation.images.hand_image 3",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "median_blur_per_camera": {
+          "observation.images.hand_image": 3.4240302616716267
+        },
+        "median_p95_brightness_per_camera": {
+          "observation.images.hand_image": 146.25
+        },
+        "median_saturated_fraction_per_camera": {
+          "observation.images.hand_image": 0.0
+        },
+        "robustness": {
+          "probed": [],
+          "skipped": "not probed"
+        }
+      },
+      "findings": [
+        {
+          "severity": "WARN",
+          "message": "camera observation.images.hand_image: blurry in 236/250 episodes (blur score < 30; worst [200, 458, 21, 377, 75, 198, 52, 240])",
+          "episode_index": null,
+          "details": {
+            "camera": "observation.images.hand_image",
+            "kind": "blurry",
+            "episodes": [
+              0,
+              2,
+              4,
+              6,
+              8,
+              10,
+              12,
+              13,
+              15,
+              17,
+              19,
+              21,
+              23,
+              27,
+              29,
+              33,
+              35,
+              37,
+              38,
+              40,
+              42,
+              44,
+              46,
+              48,
+              50,
+              52,
+              54,
+              56,
+              58,
+              60,
+              62,
+              63,
+              65,
+              67,
+              69,
+              71,
+              73,
+              75,
+              77,
+              79,
+              81,
+              83,
+              85,
+              87,
+              88,
+              90,
+              92,
+              94,
+              96,
+              98,
+              100,
+              102,
+              106,
+              108,
+              110,
+              112,
+              113,
+              115,
+              117,
+              119,
+              121,
+              123,
+              125,
+              127,
+              129,
+              131,
+              135,
+              137,
+              139,
+              140,
+              142,
+              144,
+              146,
+              148,
+              150,
+              152,
+              154,
+              156,
+              158,
+              160,
+              162,
+              164,
+              165,
+              167,
+              169,
+              173,
+              175,
+              177,
+              179,
+              181,
+              183,
+              185,
+              187,
+              189,
+              190,
+              192,
+              194,
+              196,
+              198,
+              200,
+              202,
+              204,
+              206,
+              208,
+              210,
+              212,
+              214,
+              215,
+              217,
+              219,
+              221,
+              223,
+              225,
+              227,
+              229,
+              231,
+              233,
+              235,
+              237,
+              239,
+              240,
+              242,
+              244,
+              246,
+              248,
+              250,
+              252,
+              254,
+              256,
+              258,
+              260,
+              262,
+              267,
+              269,
+              271,
+              273,
+              275,
+              277,
+              279,
+              281,
+              283,
+              287,
+              289,
+              290,
+              292,
+              294,
+              296,
+              298,
+              300,
+              304,
+              306,
+              308,
+              310,
+              312,
+              314,
+              315,
+              317,
+              321,
+              323,
+              325,
+              327,
+              329,
+              331,
+              333,
+              335,
+              337,
+              339,
+              340,
+              344,
+              346,
+              348,
+              350,
+              352,
+              354,
+              356,
+              358,
+              360,
+              364,
+              366,
+              367,
+              369,
+              371,
+              373,
+              375,
+              377,
+              379,
+              381,
+              383,
+              387,
+              389,
+              391,
+              392,
+              394,
+              396,
+              398,
+              402,
+              404,
+              406,
+              408,
+              410,
+              412,
+              414,
+              416,
+              417,
+              419,
+              421,
+              423,
+              425,
+              427,
+              429,
+              431,
+              433,
+              435,
+              437,
+              439,
+              441,
+              442,
+              444,
+              446,
+              448,
+              450,
+              452,
+              454,
+              456,
+              458,
+              460,
+              462,
+              464,
+              466,
+              467,
+              469,
+              471,
+              473,
+              475,
+              477,
+              479
+            ],
+            "values": {
+              "0": 26.796840798228686,
+              "2": 2.596227506297527,
+              "4": 7.0512827911543265,
+              "6": 2.5915959307221756,
+              "8": 2.7153989128510534,
+              "10": 7.524108205046371,
+              "12": 11.699461112357172,
+              "13": 14.936295614041873,
+              "15": 13.780868232210416,
+              "17": 18.63496707136221,
+              "19": 9.157305259394022,
+              "21": 1.8772689666548472,
+              "23": 2.1273182875150694,
+              "27": 8.286151783781984,
+              "29": 2.2282662825985784,
+              "33": 21.549680949468033,
+              "35": 10.84066017052243,
+              "37": 2.3215722565008883,
+              "38": 27.27449000650152,
+              "40": 27.960634014877563,
+              "42": 8.085394667452038,
+              "44": 2.3559547496961675,
+              "46": 3.124671962743639,
+              "48": 2.5658011792487825,
+              "50": 17.05642121283754,
+              "52": 1.9700846894657449,
+              "54": 10.269041448519555,
+              "56": 2.5877937689049655,
+              "58": 2.948739109107983,
+              "60": 2.381706368354288,
+              "62": 17.129773971553114,
+              "63": 2.1995131430857633,
+              "65": 2.6926899117896994,
+              "67": 2.1699100184391455,
+              "69": 2.2768325259069493,
+              "71": 2.0821654317000133,
+              "73": 2.151322548584283,
+              "75": 1.910641899682076,
+              "77": 9.068771021225466,
+              "79": 2.343645412603024,
+              "81": 9.326726594486184,
+              "83": 7.2868731937602504,
+              "85": 3.1631714611697612,
+              "87": 2.338033057155004,
+              "88": 11.38334413516683,
+              "90": 2.3509822378722998,
+              "92": 7.434809510479301,
+              "94": 2.550509222795729,
+              "96": 7.988295276011078,
+              "98": 10.994955760258346,
+              "100": 6.467115946211196,
+              "102": 2.512132490446294,
+              "106": 11.159839759134194,
+              "108": 2.3222035523991926,
+              "110": 2.8050654836189777,
+              "112": 2.325648189472731,
+              "113": 2.553094722432613,
+              "115": 5.7359044078319155,
+              "117": 26.91783100788954,
+              "119": 2.6254965727610236,
+              "121": 8.73266488093256,
+              "123": 2.6606925960188224,
+              "125": 13.975803573198883,
+              "127": 7.146977798322688,
+              "129": 2.3407156145049943,
+              "131": 7.094522397434526,
+              "135": 2.257666292844454,
+              "137": 2.584945939825301,
+              "139": 20.07869070365352,
+              "140": 5.9931643490401925,
+              "142": 22.027274801250066,
+              "144": 10.54472218129687,
+              "146": 2.1260126437177496,
+              "148": 2.6881021982692133,
+              "150": 2.162396254843223,
+              "152": 19.903857100322753,
+              "154": 7.533533140852612,
+              "156": 2.193855954883439,
+              "158": 26.598120066874547,
+              "160": 7.17031799052233,
+              "162": 12.218005820072811,
+              "164": 6.882591130947567,
+              "165": 12.319261996185677,
+              "167": 12.40190127196526,
+              "169": 23.97330111274429,
+              "173": 2.5828802655277414,
+              "175": 2.597078405885296,
+              "177": 2.170429140919736,
+              "179": 8.896346246249962,
+              "181": 6.97920183022463,
+              "183": 2.555942644315695,
+              "185": 2.9276141735776813,
+              "187": 25.67556422684644,
+              "189": 2.5252044887654743,
+              "190": 19.072341416293977,
+              "192": 2.1209044198642095,
+              "194": 7.773290863361188,
+              "196": 20.548333563390614,
+              "198": 1.9378319178337593,
+              "200": 1.7077851223219205,
+              "202": 2.3249129919722273,
+              "204": 28.36533636334924,
+              "206": 2.7065849237644914,
+              "208": 13.67923745360053,
+              "210": 10.982846613769084,
+              "212": 14.996532084956517,
+              "214": 2.1615823794210303,
+              "215": 16.968468365946585,
+              "217": 2.8464563929361075,
+              "219": 11.10321167593272,
+              "221": 2.508591126396147,
+              "223": 11.139881963258546,
+              "225": 2.2208699680274164,
+              "227": 2.2662880562440826,
+              "229": 2.1711552331803654,
+              "231": 28.2059590714086,
+              "233": 12.902117933417609,
+              "235": 10.625881540306182,
+              "237": 2.080078283110085,
+              "239": 12.452532716102803,
+              "240": 2.0680358725405696,
+              "242": 2.5982541421835528,
+              "244": 2.7296122398141236,
+              "246": 10.538094610844219,
+              "248": 2.2592469893674,
+              "250": 8.89506630155309,
+              "252": 3.282341738502151,
+              "254": 11.633385391043483,
+              "256": 2.41329780551653,
+              "258": 15.415436652319043,
+              "260": 11.28664530028274,
+              "262": 13.792457164808543,
+              "267": 2.3646692434826715,
+              "269": 9.212662767135235,
+              "271": 2.235788482875593,
+              "273": 2.588375788436217,
+              "275": 2.3594979932386146,
+              "277": 2.6171748764302905,
+              "279": 9.449141447482928,
+              "281": 2.163222372219917,
+              "283": 2.2118265769051497,
+              "287": 7.4081391936656225,
+              "289": 2.4623230264175167,
+              "290": 7.159992945135439,
+              "292": 20.960611693102155,
+              "294": 2.152957742722891,
+              "296": 2.543568739769527,
+              "298": 3.6227885133041466,
+              "300": 6.380458386311092,
+              "304": 2.5210071341353437,
+              "306": 2.8761187699299944,
+              "308": 3.3541563389327207,
+              "310": 2.6050178528669266,
+              "312": 3.3151351102779536,
+              "314": 2.611761138460179,
+              "315": 9.590133319305338,
+              "317": 8.962412772617036,
+              "321": 2.4840341094462266,
+              "323": 6.812148744567438,
+              "325": 16.806850830272012,
+              "327": 3.0094895528436654,
+              "329": 2.383784457175974,
+              "331": 3.493904184410533,
+              "333": 2.2606683002585064,
+              "335": 2.984958865382178,
+              "337": 8.55626574136802,
+              "339": 18.517574024899876,
+              "340": 13.76608520528634,
+              "344": 9.840391868656681,
+              "346": 3.0572837680925296,
+              "348": 11.994774352346681,
+              "350": 8.508589303815963,
+              "352": 2.5025248146267884,
+              "354": 8.584019678261168,
+              "356": 2.4187231395966715,
+              "358": 2.156224967748715,
+              "360": 2.615747832608384,
+              "364": 11.027445849022033,
+              "366": 2.282121809893205,
+              "367": 2.1645947255077385,
+              "369": 2.2665953314697287,
+              "371": 2.3749244358205703,
+              "373": 2.2758470281616843,
+              "375": 11.381543086984255,
+              "377": 1.892690547411924,
+              "379": 2.251161852580241,
+              "381": 20.124073434440433,
+              "383": 2.7158162739175205,
+              "387": 10.723114768225246,
+              "389": 2.4980391176895003,
+              "391": 6.478014177471978,
+              "392": 2.466010705451673,
+              "394": 2.804380044948245,
+              "396": 2.715340902688968,
+              "398": 8.81894249011807,
+              "402": 2.7713844833221115,
+              "404": 3.041463842700871,
+              "406": 2.3701894598900686,
+              "408": 2.5270194837930324,
+              "410": 14.786121599220698,
+              "412": 7.892452073167524,
+              "414": 23.28397440332025,
+              "416": 2.276432299038222,
+              "417": 8.734790689462528,
+              "419": 2.585328104257826,
+              "421": 3.1104637235765518,
+              "423": 7.093813330445089,
+              "425": 10.417631089115474,
+              "427": 10.613892097445373,
+              "429": 2.451538290896796,
+              "431": 21.23471731078152,
+              "433": 2.4157572532594482,
+              "435": 2.658989197320324,
+              "437": 9.597054980178246,
+              "439": 2.133345207690895,
+              "441": 9.186886009197071,
+              "442": 9.07043769376477,
+              "444": 2.2470716872781265,
+              "446": 11.665101040589953,
+              "448": 14.898712565850197,
+              "450": 8.878879627407578,
+              "452": 2.1081430229576004,
+              "454": 2.088823540702376,
+              "456": 2.5739735758920377,
+              "458": 1.8549877888016975,
+              "460": 2.4599114263303092,
+              "462": 3.0599200805032134,
+              "464": 2.2318942952506173,
+              "466": 2.4395928405381984,
+              "467": 6.107765124170525,
+              "469": 6.470945616951386,
+              "471": 2.223288531747113,
+              "473": 2.4022376295301746,
+              "475": 24.333653932872352,
+              "477": 2.15149325830279,
+              "479": 8.313627039046674
+            }
+          }
+        }
+      ],
+      "charge": 6
+    },
+    {
+      "id": "deployment-readiness",
+      "title": "Deployment readiness (would this dataset serve a policy?)",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "placeholder",
+      "summary": "no deployment blockers found",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "stats-f32-fingerprint",
+      "title": "Stats f32 accumulation fingerprint",
+      "verdict": "INFO",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "per-episode stats carry naive float32 accumulation (10 episode(s))",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "per-episode stats reproduce naive float32 accumulation bitwise (10 sampled episode(s), observation.state dims [0, 1, 2, 3, 4]..., action dims [0, 1, 2, 3, 4]...): the converter's stats are accumulation-rounded, not data-exact; constant channels get a fabricated std and a DC-offset mean",
+          "episode_index": null,
+          "details": {
+            "episodes": {
+              "observation.state": [
+                0,
+                119,
+                239,
+                358,
+                479
+              ],
+              "action": [
+                0,
+                119,
+                239,
+                358,
+                479
+              ]
+            },
+            "dims": {
+              "observation.state": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14
+              ],
+              "action": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          }
+        }
+      ],
+      "charge": 0
+    }
+  ]
+}

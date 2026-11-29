@@ -1,0 +1,1170 @@
+{
+  "source": "htrbao/lerobot-RoboMME-VideoUnmaskSwap",
+  "format_version": "v2.1",
+  "episodes": 40,
+  "frames": 13993,
+  "fps": 10.0,
+  "truncated": true,
+  "video_audited": 5,
+  "score": 94,
+  "score_model": "tiered-v3",
+  "verdict": "WARN",
+  "checks": [
+    {
+      "id": "stats-drift",
+      "title": "Stats drift (stored normalization stats vs actual data)",
+      "verdict": "PASS",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "data matches per-episode stats of the loaded episodes (worst 0% of the FAIL threshold)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "timestamp-grid",
+      "title": "Timestamp grid (spacing, monotonic, start at 0)",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "placeholder",
+      "summary": "evenly spaced at 10 fps and monotonic",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "dropped-frames",
+      "title": "Dropped / duplicated frames",
+      "verdict": "INFO",
+      "weight": 2,
+      "weight_basis": "measured",
+      "summary": "frame_index contiguous; episode lengths match the data",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "no per-episode video segments in the metadata (v2.x or no videos): video frame counts not cross-checked",
+          "episode_index": null,
+          "details": {}
+        }
+      ],
+      "charge": 0
+    },
+    {
+      "id": "calibration-drift",
+      "title": "Calibration drift (action vs state on still frames)",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "measured",
+      "summary": "7 joint(s) + 0 gripper(s) agree; worst offset +0.0% of range (joint 1); not compared: 1 gripper in different units",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "per_joint": {
+          "0": {
+            "joint": 0,
+            "offset_fraction": 6.746098723116983e-08,
+            "scale_error": -9.453117024116669e-06,
+            "r2": 0.0003583878307870103,
+            "line_vs_step": 1.0002333734681992,
+            "still_frames": 6564
+          },
+          "1": {
+            "joint": 1,
+            "offset_fraction": 1.1938083894078755e-06,
+            "scale_error": 0.00012982857182074274,
+            "r2": 0.013863812073517279,
+            "line_vs_step": 1.0111360280710076,
+            "still_frames": 6572
+          },
+          "2": {
+            "joint": 2,
+            "offset_fraction": -4.249624167084937e-07,
+            "scale_error": 4.347567674089962e-06,
+            "r2": 2.5072881608689812e-05,
+            "line_vs_step": 0.9963890100116283,
+            "still_frames": 6559
+          },
+          "3": {
+            "joint": 3,
+            "offset_fraction": -1.0470970059597757e-06,
+            "scale_error": -3.059510275316192e-05,
+            "r2": 0.0013826807959175236,
+            "line_vs_step": 0.9965651044044952,
+            "still_frames": 6592
+          },
+          "4": {
+            "joint": 4,
+            "offset_fraction": -4.86109326673606e-07,
+            "scale_error": -7.107699051686694e-05,
+            "r2": 0.02608809560207237,
+            "line_vs_step": 1.0024238300010768,
+            "still_frames": 6561
+          },
+          "5": {
+            "joint": 5,
+            "offset_fraction": -2.896355259536669e-07,
+            "scale_error": -5.486585800354695e-06,
+            "r2": 0.006257479013722089,
+            "line_vs_step": 0.9957965173887041,
+            "still_frames": 6796
+          },
+          "6": {
+            "joint": 6,
+            "offset_fraction": -6.73035412835671e-09,
+            "scale_error": -7.576547649046303e-07,
+            "r2": 1.0,
+            "line_vs_step": 1.0148604677869324,
+            "still_frames": 7025
+          }
+        },
+        "compared_joints": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "compared_grippers": [],
+        "compared_deltas": [],
+        "excluded_joints": {
+          "7": "gripper in different units"
+        }
+      },
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "idle-segments",
+      "title": "Idle segments (policy learns to do nothing)",
+      "verdict": "WARN",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "40/40 episodes flagged; worst 66% idle",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "robustness": {
+          "probed": [
+            "unit-milli",
+            "unit-kilo",
+            "order-reversed"
+          ]
+        }
+      },
+      "findings": [
+        {
+          "severity": "WARN",
+          "message": "episode 0: 56% of frames idle in runs >= 2s; starts idle for 18.2s (teaches waiting at the start)",
+          "episode_index": 0,
+          "details": {
+            "idle_fraction": 0.558282208588957,
+            "idle_runs": 1,
+            "leading_idle_s": 18.2,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 3: 38% of frames idle in runs >= 2s; starts idle for 22.4s (teaches waiting at the start)",
+          "episode_index": 3,
+          "details": {
+            "idle_fraction": 0.3822525597269625,
+            "idle_runs": 1,
+            "leading_idle_s": 22.4,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 5: starts idle for 12.9s (teaches waiting at the start)",
+          "episode_index": 5,
+          "details": {
+            "idle_fraction": 0.289237668161435,
+            "idle_runs": 1,
+            "leading_idle_s": 12.9,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 8: 33% of frames idle in runs >= 2s; starts idle for 12.3s (teaches waiting at the start)",
+          "episode_index": 8,
+          "details": {
+            "idle_fraction": 0.3324324324324324,
+            "idle_runs": 1,
+            "leading_idle_s": 12.3,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 10: 56% of frames idle in runs >= 2s; starts idle for 12.2s (teaches waiting at the start)",
+          "episode_index": 10,
+          "details": {
+            "idle_fraction": 0.5570776255707762,
+            "idle_runs": 1,
+            "leading_idle_s": 12.2,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 13: 66% of frames idle in runs >= 2s; starts idle for 17.7s (teaches waiting at the start)",
+          "episode_index": 13,
+          "details": {
+            "idle_fraction": 0.6604477611940298,
+            "idle_runs": 1,
+            "leading_idle_s": 17.7,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 15: 46% of frames idle in runs >= 2s; starts idle for 22.4s (teaches waiting at the start)",
+          "episode_index": 15,
+          "details": {
+            "idle_fraction": 0.463768115942029,
+            "idle_runs": 1,
+            "leading_idle_s": 22.4,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 18: 56% of frames idle in runs >= 2s; starts idle for 12.3s (teaches waiting at the start)",
+          "episode_index": 18,
+          "details": {
+            "idle_fraction": 0.5565610859728507,
+            "idle_runs": 1,
+            "leading_idle_s": 12.3,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 20: 40% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 20,
+          "details": {
+            "idle_fraction": 0.40274599542334094,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 23: 40% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 23,
+          "details": {
+            "idle_fraction": 0.40274599542334094,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 25: 55% of frames idle in runs >= 2s; starts idle for 12.2s (teaches waiting at the start)",
+          "episode_index": 25,
+          "details": {
+            "idle_fraction": 0.5520361990950227,
+            "idle_runs": 1,
+            "leading_idle_s": 12.2,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 28: 40% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 28,
+          "details": {
+            "idle_fraction": 0.4036697247706422,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 30: 54% of frames idle in runs >= 2s; starts idle for 12.2s (teaches waiting at the start)",
+          "episode_index": 30,
+          "details": {
+            "idle_fraction": 0.5446428571428571,
+            "idle_runs": 1,
+            "leading_idle_s": 12.2,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 33: 56% of frames idle in runs >= 2s; starts idle for 12.3s (teaches waiting at the start)",
+          "episode_index": 33,
+          "details": {
+            "idle_fraction": 0.5590909090909091,
+            "idle_runs": 1,
+            "leading_idle_s": 12.3,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 36: 43% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 36,
+          "details": {
+            "idle_fraction": 0.4261501210653753,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 38: 66% of frames idle in runs >= 2s; starts idle for 17.7s (teaches waiting at the start)",
+          "episode_index": 38,
+          "details": {
+            "idle_fraction": 0.6604477611940298,
+            "idle_runs": 1,
+            "leading_idle_s": 17.7,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 41: 42% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 41,
+          "details": {
+            "idle_fraction": 0.41904761904761906,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 43: 41% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 43,
+          "details": {
+            "idle_fraction": 0.4074074074074074,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 46: 66% of frames idle in runs >= 2s; starts idle for 17.7s (teaches waiting at the start)",
+          "episode_index": 46,
+          "details": {
+            "idle_fraction": 0.6579925650557621,
+            "idle_runs": 1,
+            "leading_idle_s": 17.7,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 48: 56% of frames idle in runs >= 2s; starts idle for 12.3s (teaches waiting at the start)",
+          "episode_index": 48,
+          "details": {
+            "idle_fraction": 0.5642201834862385,
+            "idle_runs": 1,
+            "leading_idle_s": 12.3,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 51: 45% of frames idle in runs >= 2s; starts idle for 22.4s (teaches waiting at the start)",
+          "episode_index": 51,
+          "details": {
+            "idle_fraction": 0.45252525252525255,
+            "idle_runs": 1,
+            "leading_idle_s": 22.4,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 53: 31% of frames idle in runs >= 2s; starts idle for 12.2s (teaches waiting at the start)",
+          "episode_index": 53,
+          "details": {
+            "idle_fraction": 0.31443298969072164,
+            "idle_runs": 1,
+            "leading_idle_s": 12.2,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 56: 38% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 56,
+          "details": {
+            "idle_fraction": 0.38177874186550975,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 58: 56% of frames idle in runs >= 2s; starts idle for 12.3s (teaches waiting at the start)",
+          "episode_index": 58,
+          "details": {
+            "idle_fraction": 0.5590909090909091,
+            "idle_runs": 1,
+            "leading_idle_s": 12.3,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 61: 53% of frames idle in runs >= 2s; starts idle for 12.2s (teaches waiting at the start)",
+          "episode_index": 61,
+          "details": {
+            "idle_fraction": 0.5304347826086957,
+            "idle_runs": 1,
+            "leading_idle_s": 12.2,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 63: 45% of frames idle in runs >= 2s; starts idle for 22.4s (teaches waiting at the start)",
+          "episode_index": 63,
+          "details": {
+            "idle_fraction": 0.4543610547667343,
+            "idle_runs": 1,
+            "leading_idle_s": 22.4,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 66: 61% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 66,
+          "details": {
+            "idle_fraction": 0.6089965397923875,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 69: 34% of frames idle in runs >= 2s; starts idle for 12.2s (teaches waiting at the start)",
+          "episode_index": 69,
+          "details": {
+            "idle_fraction": 0.33516483516483514,
+            "idle_runs": 1,
+            "leading_idle_s": 12.2,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 71: 47% of frames idle in runs >= 2s; starts idle for 22.4s (teaches waiting at the start)",
+          "episode_index": 71,
+          "details": {
+            "idle_fraction": 0.46764091858037576,
+            "idle_runs": 1,
+            "leading_idle_s": 22.4,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 74: 64% of frames idle in runs >= 2s; starts idle for 17.7s (teaches waiting at the start)",
+          "episode_index": 74,
+          "details": {
+            "idle_fraction": 0.6413043478260869,
+            "idle_runs": 1,
+            "leading_idle_s": 17.7,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 76: 32% of frames idle in runs >= 2s; starts idle for 12.2s (teaches waiting at the start)",
+          "episode_index": 76,
+          "details": {
+            "idle_fraction": 0.32105263157894737,
+            "idle_runs": 1,
+            "leading_idle_s": 12.2,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 79: 48% of frames idle in runs >= 2s; starts idle for 22.4s (teaches waiting at the start)",
+          "episode_index": 79,
+          "details": {
+            "idle_fraction": 0.4817204301075269,
+            "idle_runs": 1,
+            "leading_idle_s": 22.4,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 81: 35% of frames idle in runs >= 2s; starts idle for 12.3s (teaches waiting at the start)",
+          "episode_index": 81,
+          "details": {
+            "idle_fraction": 0.3474576271186441,
+            "idle_runs": 1,
+            "leading_idle_s": 12.3,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 84: 55% of frames idle in runs >= 2s; starts idle for 12.2s (teaches waiting at the start)",
+          "episode_index": 84,
+          "details": {
+            "idle_fraction": 0.547085201793722,
+            "idle_runs": 1,
+            "leading_idle_s": 12.2,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 86: 65% of frames idle in runs >= 2s; starts idle for 17.7s (teaches waiting at the start)",
+          "episode_index": 86,
+          "details": {
+            "idle_fraction": 0.6459854014598541,
+            "idle_runs": 1,
+            "leading_idle_s": 17.7,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 89: 43% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 89,
+          "details": {
+            "idle_fraction": 0.4261501210653753,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 91: 43% of frames idle in runs >= 2s; starts idle for 17.6s (teaches waiting at the start)",
+          "episode_index": 91,
+          "details": {
+            "idle_fraction": 0.43243243243243246,
+            "idle_runs": 1,
+            "leading_idle_s": 17.6,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 94: 57% of frames idle in runs >= 2s; starts idle for 12.3s (teaches waiting at the start)",
+          "episode_index": 94,
+          "details": {
+            "idle_fraction": 0.5720930232558139,
+            "idle_runs": 1,
+            "leading_idle_s": 12.3,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 96: 55% of frames idle in runs >= 2s; starts idle for 12.3s (teaches waiting at the start)",
+          "episode_index": 96,
+          "details": {
+            "idle_fraction": 0.5491071428571429,
+            "idle_runs": 1,
+            "leading_idle_s": 12.3,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 99: 41% of frames idle in runs >= 2s; starts idle for 17.7s (teaches waiting at the start)",
+          "episode_index": 99,
+          "details": {
+            "idle_fraction": 0.4125874125874126,
+            "idle_runs": 1,
+            "leading_idle_s": 17.7,
+            "trailing_idle_s": 0.0
+          }
+        }
+      ],
+      "charge": 6
+    },
+    {
+      "id": "stuck-actuator",
+      "title": "Stuck actuators (joints that never move)",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "measured",
+      "summary": "every joint moves wherever the dataset uses it",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "action-saturation",
+      "title": "Action saturation (commands clipped at the limits)",
+      "verdict": "PASS",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "no continuous action dim pinned at a limit above 5% (7 dims checked)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "nan-and-normalization",
+      "title": "NaN / Inf and normalization hazards",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "placeholder",
+      "summary": "no NaN/Inf; all dims have usable variance",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "duplicate-and-leakage",
+      "title": "Duplicate episodes / train-eval leakage",
+      "verdict": "PASS",
+      "weight": 2,
+      "weight_basis": "measured",
+      "summary": "no exact, partial or near duplicates",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "outlier-episodes",
+      "title": "Outlier episodes (duration, jerk, velocity, static, end-pose)",
+      "verdict": "INFO",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "0 episode(s) to review, 4 mild, of 40; worst: [69, 91, 79, 89]; duration/end pose skipped for 11 episodes whose task has < 5 episodes",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "metrics": {
+          "duration_s": {
+            "0": 1.3252032520325203,
+            "3": null,
+            "5": 0.9674620390455532,
+            "8": 0.8958837772397095,
+            "10": null,
+            "13": 1.0763052208835342,
+            "15": 1.0477223427331885,
+            "18": 0.8983739837398375,
+            "20": null,
+            "23": null,
+            "25": null,
+            "28": 1.0556900726392253,
+            "30": null,
+            "33": null,
+            "36": 1.0,
+            "38": 1.089430894308943,
+            "41": 1.016949152542373,
+            "43": null,
+            "46": 1.0934959349593494,
+            "48": 0.8861788617886178,
+            "51": null,
+            "53": null,
+            "56": 1.0,
+            "58": 0.8835341365461847,
+            "61": 0.9236947791164659,
+            "63": 1.1937046004842615,
+            "66": 1.1747967479674795,
+            "69": 0.8813559322033898,
+            "71": 1.0390455531453362,
+            "74": 1.108433734939759,
+            "76": 0.9200968523002422,
+            "79": null,
+            "81": 0.8571428571428572,
+            "84": 0.8955823293172691,
+            "86": 1.1004016064257027,
+            "89": 1.0,
+            "91": 0.8828633405639914,
+            "94": 0.8739837398373983,
+            "96": 0.9105691056910568,
+            "99": 1.0387409200968523
+          },
+          "p95_jerk": {
+            "0": 0.009183850716868003,
+            "3": 0.016779854938754855,
+            "5": 0.015481159092204985,
+            "8": 0.017883309422594484,
+            "10": 0.008632036229117878,
+            "13": 0.009077371317889053,
+            "15": 0.011247046005983904,
+            "18": 0.008695010224367743,
+            "20": 0.012919935070999547,
+            "23": 0.011915227799441833,
+            "25": 0.009248023753428569,
+            "28": 0.01705465178493306,
+            "30": 0.008865705316165986,
+            "33": 0.012031123941756927,
+            "36": 0.012727354307372499,
+            "38": 0.008680539082323952,
+            "41": 0.016122406110229467,
+            "43": 0.012705068059682103,
+            "46": 0.009085056557166545,
+            "48": 0.009035930300242478,
+            "51": 0.015030336882722458,
+            "53": 0.009092624269513593,
+            "56": 0.012821566101120814,
+            "58": 0.00967468287874207,
+            "61": 0.008771157455560001,
+            "63": 0.02094818345889888,
+            "66": 0.00838940443615705,
+            "69": 0.029629222498174502,
+            "71": 0.011449597873954007,
+            "74": 0.009054315600056583,
+            "76": 0.009986099478743722,
+            "79": 0.025148186734837867,
+            "81": 0.010996501619407328,
+            "84": 0.008623819563720134,
+            "86": 0.008497452564164058,
+            "89": 0.02444375434656477,
+            "91": 0.032501176507094574,
+            "94": 0.009770130712591751,
+            "96": 0.011258505528642247,
+            "99": 0.013056094047703378
+          },
+          "peak_velocity": {
+            "0": 0.09269668537567805,
+            "3": 0.16837767118898275,
+            "5": 0.2531005510795928,
+            "8": 0.1863945890698765,
+            "10": 0.09803508902681458,
+            "13": 0.13084968107773276,
+            "15": 0.2038259261250278,
+            "18": 0.11033928996660686,
+            "20": 0.1341235909335696,
+            "23": 0.21716891857955636,
+            "25": 0.11222221385688207,
+            "28": 0.18679142684933556,
+            "30": 0.12525335639176427,
+            "33": 0.12078661161062948,
+            "36": 0.18919313169360238,
+            "38": 0.09600304839950101,
+            "41": 0.22951299896313018,
+            "43": 0.17476634426080564,
+            "46": 0.12821942837447783,
+            "48": 0.09247698499296358,
+            "51": 0.18166029358566144,
+            "53": 0.13534647905714617,
+            "56": 0.14277849480129817,
+            "58": 0.10489472716729431,
+            "61": 0.10791137701060462,
+            "63": 0.20893338496947855,
+            "66": 0.14326472535566495,
+            "69": 0.32899954714305596,
+            "71": 0.15967832846280283,
+            "74": 0.1363606721420768,
+            "76": 0.15584608860218835,
+            "79": 0.29049525269989906,
+            "81": 0.13892416584727915,
+            "84": 0.12081695956677117,
+            "86": 0.11491088316607469,
+            "89": 0.2509356956789922,
+            "91": 0.3618337278216383,
+            "94": 0.10514618369977125,
+            "96": 0.11735983780445904,
+            "99": 0.20996865484595642
+          },
+          "velocity_spike": {
+            "0": null,
+            "3": null,
+            "5": null,
+            "8": null,
+            "10": null,
+            "13": null,
+            "15": null,
+            "18": null,
+            "20": null,
+            "23": null,
+            "25": null,
+            "28": null,
+            "30": null,
+            "33": null,
+            "36": null,
+            "38": null,
+            "41": null,
+            "43": null,
+            "46": null,
+            "48": null,
+            "51": null,
+            "53": null,
+            "56": null,
+            "58": null,
+            "61": null,
+            "63": null,
+            "66": null,
+            "69": null,
+            "71": null,
+            "74": null,
+            "76": null,
+            "79": null,
+            "81": null,
+            "84": null,
+            "86": null,
+            "89": null,
+            "91": null,
+            "94": null,
+            "96": null,
+            "99": null
+          },
+          "static_fraction": {
+            "0": 0.6738461538461539,
+            "3": 0.5401709401709401,
+            "5": 0.4764044943820225,
+            "8": 0.5203252032520326,
+            "10": 0.6651376146788991,
+            "13": 0.7303370786516854,
+            "15": 0.6058091286307054,
+            "18": 0.6727272727272727,
+            "20": 0.555045871559633,
+            "23": 0.5573394495412844,
+            "25": 0.65,
+            "28": 0.5517241379310345,
+            "30": 0.6278026905829597,
+            "33": 0.6712328767123288,
+            "36": 0.5752427184466019,
+            "38": 0.7378277153558053,
+            "41": 0.5584725536992841,
+            "43": 0.5545243619489559,
+            "46": 0.7276119402985075,
+            "48": 0.6682027649769585,
+            "51": 0.5910931174089069,
+            "53": 0.48320413436692505,
+            "56": 0.5239130434782608,
+            "58": 0.6712328767123288,
+            "61": 0.6550218340611353,
+            "63": 0.5833333333333334,
+            "66": 0.6875,
+            "69": 0.4793388429752066,
+            "71": 0.608786610878661,
+            "74": 0.7272727272727273,
+            "76": 0.5145118733509235,
+            "79": 0.6056034482758621,
+            "81": 0.5127478753541076,
+            "84": 0.6306306306306306,
+            "86": 0.7289377289377289,
+            "89": 0.5558252427184466,
+            "91": 0.5689655172413793,
+            "94": 0.6728971962616822,
+            "96": 0.6636771300448431,
+            "99": 0.5677570093457944
+          },
+          "end_pose_deviation": {
+            "0": 0.22314177757726145,
+            "3": null,
+            "5": 0.6537333634107828,
+            "8": 0.13313352621628807,
+            "10": null,
+            "13": 0.2974012579920388,
+            "15": 0.35018713174118227,
+            "18": 0.0961483501937473,
+            "20": null,
+            "23": null,
+            "25": null,
+            "28": 0.12160950244141958,
+            "30": null,
+            "33": null,
+            "36": 0.06428521747832168,
+            "38": 0.17416349015410695,
+            "41": 0.425155111977959,
+            "43": null,
+            "46": 0.39463930090062954,
+            "48": 0.11735143393895499,
+            "51": null,
+            "53": null,
+            "56": 0.5137601195749814,
+            "58": 0.25278451387322354,
+            "61": 0.39527904436933275,
+            "63": 0.5637256062631277,
+            "66": 0.5771686713954266,
+            "69": 0.21584922815551483,
+            "71": 0.46016406680797867,
+            "74": 0.45252818824082697,
+            "76": 0.3750660107202005,
+            "79": null,
+            "81": 0.361631220750413,
+            "84": 0.46064172250890584,
+            "86": 0.08826255511095502,
+            "89": 0.32424430408301375,
+            "91": 0.5527859237536656,
+            "94": 0.0851461571995633,
+            "96": 0.18532600846002148,
+            "99": 0.7237517935568346
+          }
+        },
+        "flagged": {
+          "69": [
+            "p95_jerk",
+            "peak_velocity"
+          ],
+          "79": [
+            "p95_jerk"
+          ],
+          "89": [
+            "p95_jerk"
+          ],
+          "91": [
+            "p95_jerk",
+            "peak_velocity"
+          ]
+        }
+      },
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "episode 69: IQR outlier on p95_jerk, peak_velocity",
+          "episode_index": 69,
+          "details": {
+            "metrics": [
+              "p95_jerk",
+              "peak_velocity"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 91: IQR outlier on p95_jerk, peak_velocity",
+          "episode_index": 91,
+          "details": {
+            "metrics": [
+              "p95_jerk",
+              "peak_velocity"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 79: IQR outlier on p95_jerk",
+          "episode_index": 79,
+          "details": {
+            "metrics": [
+              "p95_jerk"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 89: IQR outlier on p95_jerk",
+          "episode_index": 89,
+          "details": {
+            "metrics": [
+              "p95_jerk"
+            ],
+            "far_out": false
+          }
+        }
+      ],
+      "charge": 0
+    },
+    {
+      "id": "embedded-images",
+      "title": "Embedded images in the parquet shards",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "no image features declared",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "camera-coverage",
+      "title": "Per-episode camera coverage",
+      "verdict": "SKIP",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "",
+      "skipped": true,
+      "skip_reason": "episode videos only partially fetched - camera coverage needs a full video audit",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "episode-file-pointers",
+      "title": "Episode file pointers (v3 shard metadata)",
+      "verdict": "SKIP",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "",
+      "skipped": true,
+      "skip_reason": "v2.x layout: one parquet per episode, no shard pointers to check",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "video-file-pointers",
+      "title": "Video file pointers (metadata vs repo contents)",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "all 200 metadata-referenced video files exist (the repo file listing)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "referenced": 200,
+        "missing": 0
+      },
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "task-strings",
+      "title": "Task strings",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "40 episodes, 9 tasks in meta/tasks; 0 finding(s)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "reward-done",
+      "title": "Reward / done fields",
+      "verdict": "SKIP",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "",
+      "skipped": true,
+      "skip_reason": "no reward/done fields (position-control datasets rarely have them)",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "visual-quality",
+      "title": "Visual quality (blur, lighting)",
+      "verdict": "PASS",
+      "weight": 6,
+      "weight_basis": "placeholder",
+      "summary": "8 episodes x 2 camera(s) sampled; median blur observation.images.front_camera_rgb 1304, observation.images.wrist_camera_rgb 1408",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "median_blur_per_camera": {
+          "observation.images.front_camera_rgb": 1303.7668620305758,
+          "observation.images.wrist_camera_rgb": 1407.8639620668514
+        },
+        "median_p95_brightness_per_camera": {
+          "observation.images.front_camera_rgb": 172.0,
+          "observation.images.wrist_camera_rgb": 187.0
+        },
+        "median_saturated_fraction_per_camera": {
+          "observation.images.front_camera_rgb": 4.57763671875e-05,
+          "observation.images.wrist_camera_rgb": 0.00014495849609375
+        }
+      },
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "deployment-readiness",
+      "title": "Deployment readiness (would this dataset serve a policy?)",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "placeholder",
+      "summary": "no deployment blockers found",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "stats-f32-fingerprint",
+      "title": "Stats f32 accumulation fingerprint",
+      "verdict": "INFO",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "per-episode stats carry naive float32 accumulation (10 episode(s))",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "per-episode stats reproduce naive float32 accumulation bitwise (10 sampled episode(s), observation.state dims [0, 1, 2, 3, 4]..., action dims [0, 1, 2, 3, 4]...): the converter's stats are accumulation-rounded, not data-exact; constant channels get a fabricated std and a DC-offset mean",
+          "episode_index": null,
+          "details": {
+            "episodes": {
+              "observation.state": [
+                0,
+                23,
+                48,
+                74,
+                99
+              ],
+              "action": [
+                0,
+                23,
+                48,
+                74,
+                99
+              ]
+            },
+            "dims": {
+              "observation.state": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ],
+              "action": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          }
+        }
+      ],
+      "charge": 0
+    }
+  ]
+}
