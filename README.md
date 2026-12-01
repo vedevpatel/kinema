@@ -253,6 +253,21 @@ kinema synth /tmp/demo --defects stats-drift,idle-segments,calibration-drift
 kinema check /tmp/demo
 ```
 
+## Gate a dataset in CI
+
+`kinema gate` runs a bounded, deterministic audit and fails your PR only when
+the dataset regresses against a committed baseline (new FAILs or a health-score
+drop) - inherited defects are reported, not re-failed. There's a composite
+GitHub Action that installs the engine from the same ref you pin:
+
+```yaml
+- uses: vedevpatel/kinema/gate@main
+  with:
+    dataset: path/to/dataset
+```
+
+Setup and semantics: [docs/gate.md](docs/gate.md).
+
 ## Roadmap
 
 - Auto-fix suggestions with safe rewrites (stats recompute, idle trimming).

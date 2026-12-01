@@ -19,12 +19,14 @@ import sys
 from kinema import __version__
 from kinema.checks import ALL_CHECKS, CheckConfig, Severity, load_config_overrides
 from kinema.dataset import DatasetError, load_dataset
+from kinema.gate import baseline_from_report, diff_reports, render_gate_summary, verdicts_of
 from kinema.report import (
     DatasetReport,
     render_console,
     render_json,
     render_markdown,
     report_from_dict,
+    report_to_dict,
 )
 
 # Below this many sampled episodes a check verdict can still flip as the
@@ -43,18 +45,20 @@ def _positive_int(text: str) -> int:
     return v
 
 
-def _run_checks(args) -> int:
+def _audit(args) -> DatasetReport | None:
+    """Shared audit runner for `check` and `gate`. Returns the report, or
+    None with the error already printed (exit 2 at the caller)."""
     try:
         overrides = load_config_overrides(args.config) if args.config else {}
     except (OSError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
-        return 2
+        return None
     cfg = CheckConfig(video=args.video, policy=args.policy, **overrides)
     try:
         ctx = load_dataset(args.source, max_episodes=args.max_episodes, video=args.video)
     except DatasetError as e:
         print(f"error: {e}", file=sys.stderr)
-        return 2
+        return None
 
     if (
         args.max_episodes is not None
@@ -83,6 +87,13 @@ def _run_checks(args) -> int:
             report.results.append(
                 check.skip(f"check crashed: {type(e).__name__}: {e}")
             )
+    return report
+
+
+def _run_checks(args) -> int:
+    report = _audit(args)
+    if report is None:
+        return 2
 
     if args.json is not None:
         payload = render_json(report)
@@ -103,6 +114,87 @@ def _run_checks(args) -> int:
 
     gate = Severity.FAIL if args.fail_on == "fail" else Severity.WARN
     return 1 if report.verdict >= gate else 0
+
+
+def _run_gate(args) -> int:
+    if args.score_tolerance < 0:
+        print("error: --score-tolerance must be >= 0", file=sys.stderr)
+        return 2
+    report = _audit(args)
+    if report is None:
+        return 2
+    current = report_to_dict(report)
+
+    baseline = None
+    if args.baseline is not None:
+        try:
+            with open(args.baseline) as f:
+                baseline = json.load(f)
+        except (OSError, ValueError) as e:
+            print(f"error: cannot read baseline {args.baseline}: {e}", file=sys.stderr)
+            return 2
+        if not isinstance(baseline.get("verdicts"), dict):
+            print(
+                f"error: {args.baseline} is not a gate baseline (no verdicts map); "
+                "record one with --write-baseline",
+                file=sys.stderr,
+            )
+            return 2
+
+    diff = None
+    if baseline is not None:
+        diff = diff_reports(
+            baseline,
+            current,
+            engine_version=__version__,
+            score_tolerance=args.score_tolerance,
+            fail_on_new_warn=args.fail_on_new_warn,
+        )
+
+    if args.write_baseline is not None:
+        payload = baseline_from_report(
+            current, engine_version=__version__, max_episodes=args.max_episodes
+        )
+        with open(args.write_baseline, "w") as f:
+            f.write(json.dumps(payload, indent=2) + "\n")
+
+    summary = render_gate_summary(
+        diff, current, baseline_path=args.baseline, wrote_baseline=args.write_baseline
+    )
+    if args.markdown is not None:
+        if args.markdown == "-":
+            print(summary)
+        else:
+            with open(args.markdown, "w") as f:
+                f.write(summary)
+    if args.json is not None:
+        payload = {
+            "gate": 1,
+            "passed": None if diff is None else diff.passed,
+            "engine_version": __version__,
+            "score_model": current.get("score_model"),
+            "score": current.get("score"),
+            "score_baseline": None if diff is None else diff.score_baseline,
+            "score_tolerance": args.score_tolerance,
+            "new_fails": [] if diff is None else diff.new_fails,
+            "new_warns": [] if diff is None else diff.new_warns,
+            "regressions": [] if diff is None else diff.regressions,
+            "notes": [] if diff is None else diff.notes,
+            "verdicts": verdicts_of(current),
+            "report": current,
+        }
+        text = json.dumps(payload, indent=2, default=str)
+        if args.json == "-":
+            print(text)
+        else:
+            with open(args.json, "w") as f:
+                f.write(text + "\n")
+    if args.markdown is None and args.json != "-":
+        print(summary)
+
+    if diff is None:
+        return 0
+    return 0 if diff.passed else 1
 
 
 def _report(args) -> int:
@@ -153,6 +245,20 @@ def main(argv=None) -> int:
     p_check.add_argument("--markdown", nargs="?", const="-", default=None, help="write markdown report (to PATH, or stdout)")
     p_check.add_argument("--fail-on", choices=["fail", "warn"], default="fail", help="exit 1 on this severity or worse (default: fail)")
     p_check.set_defaults(func=_run_checks)
+
+    p_gate = sub.add_parser("gate", help="CI gate: bounded audit compared against a committed baseline")
+    p_gate.add_argument("source", help="local dir, .zip, or Hub repo id (owner/name)")
+    p_gate.add_argument("--policy", default=None, help="target policy: act, diffusion, smolvla, pi0, pi05, pi0_fast")
+    p_gate.add_argument("--video", action="store_true", help="include video checks (needs the video extra)")
+    p_gate.add_argument("--max-episodes", type=_positive_int, default=50, help="audit a deterministic sample of N episodes (default: 50)")
+    p_gate.add_argument("--config", default=None, help="JSON file of threshold overrides (CheckConfig field names)")
+    p_gate.add_argument("--baseline", default=None, help="gate baseline JSON to compare against")
+    p_gate.add_argument("--write-baseline", default=None, help="record this run as the gate baseline at PATH")
+    p_gate.add_argument("--score-tolerance", type=int, default=0, help="allowed health-score drop vs baseline (default: 0)")
+    p_gate.add_argument("--fail-on-new-warn", action="store_true", help="also fail on new WARNs and severity regressions")
+    p_gate.add_argument("--json", nargs="?", const="-", default=None, help="write gate result JSON (to PATH, or stdout)")
+    p_gate.add_argument("--markdown", nargs="?", const="-", default=None, help="write gate summary markdown (to PATH, or stdout)")
+    p_gate.set_defaults(func=_run_gate)
 
     p_report = sub.add_parser("report", help="re-render a saved JSON report")
     p_report.add_argument("report_json")
