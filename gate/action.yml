@@ -1,0 +1,94 @@
+name: kinema gate
+description: >-
+  Fail a pull request when a robot-learning dataset regresses: new FAILs or a
+  health-score drop versus a committed baseline, from a bounded, deterministic
+  kinema audit. See docs/gate.md in this repository.
+author: vedevpatel
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  dataset:
+    description: >-
+      Dataset to audit: local path in the checked-out repo, .zip, or Hub repo
+      id (owner/name, optionally @revision).
+    required: true
+  baseline:
+    description: >-
+      Path of the committed gate baseline JSON. When missing, this run records
+      it and passes; commit the file so later runs compare against it.
+    required: false
+    default: .kinema-gate-baseline.json
+  max-episodes:
+    description: >-
+      Deterministic sample size for the audit (spread over sorted episode
+      ids). Keep it small enough to stay minutes-fast in CI.
+    required: false
+    default: "50"
+  score-tolerance:
+    description: Allowed health-score drop versus the baseline.
+    required: false
+    default: "0"
+  fail-on-new-warn:
+    description: Also fail on new WARNs and severity regressions ("true"/"false").
+    required: false
+    default: "false"
+  policy:
+    description: Target policy for policy-specific checks (act, diffusion, smolvla, pi0, pi05, pi0_fast).
+    required: false
+    default: ""
+
+outputs:
+  passed:
+    description: '"true" when the gate passed, "false" otherwise.'
+    value: ${{ steps.gate.outputs.passed }}
+  score:
+    description: Current health score.
+    value: ${{ steps.gate.outputs.score }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install kinema from this ref
+      shell: bash
+      # The action installs the engine from the exact ref the action was
+      # pinned to, so engine and gate logic can never drift apart.
+      run: python3 -m pip install --quiet "${{ github.action_path }}/.."
+
+    - name: Run kinema gate
+      id: gate
+      shell: bash
+      env:
+        DATASET: ${{ inputs.dataset }}
+        BASELINE: ${{ inputs.baseline }}
+        MAX_EPISODES: ${{ inputs.max-episodes }}
+        SCORE_TOLERANCE: ${{ inputs.score-tolerance }}
+        FAIL_ON_NEW_WARN: ${{ inputs.fail-on-new-warn }}
+        POLICY: ${{ inputs.policy }}
+      run: |
+        args=(gate "$DATASET" --max-episodes "$MAX_EPISODES"
+              --score-tolerance "$SCORE_TOLERANCE"
+              --markdown gate_summary.md --json gate_result.json)
+        if [ -n "$POLICY" ]; then args+=(--policy "$POLICY"); fi
+        if [ "$FAIL_ON_NEW_WARN" = "true" ]; then args+=(--fail-on-new-warn); fi
+        if [ -f "$BASELINE" ]; then
+          args+=(--baseline "$BASELINE")
+        else
+          echo "No baseline at $BASELINE; recording one." >> gate_summary.md
+          args+=(--write-baseline "$BASELINE")
+        fi
+
+        code=0
+        kinema "${args[@]}" || code=$?
+
+        # On a usage/load error (exit 2) the summary and result files may not
+        # exist; still fail the step, just without summary output.
+        [ -f gate_summary.md ] && cat gate_summary.md >> "$GITHUB_STEP_SUMMARY"
+        passed=$(python3 -c "import json;print(json.load(open('gate_result.json'))['passed'])" 2>/dev/null || echo error)
+        score=$(python3 -c "import json;print(json.load(open('gate_result.json'))['score'])" 2>/dev/null || echo unknown)
+        # A run that only recorded a baseline is a pass for the PR.
+        [ "$passed" = "None" ] && passed=true
+        echo "passed=$passed" >> "$GITHUB_OUTPUT"
+        echo "score=$score" >> "$GITHUB_OUTPUT"
+        exit "$code"
