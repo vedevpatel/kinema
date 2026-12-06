@@ -1817,6 +1817,8 @@ section h2 { font-size: 1.2rem; margin: .7rem 0 .4rem; }
 section h3 { font-size: 1.05rem; margin: 1.4rem 0 .4rem; }
 .findings ul, .limits { padding-left: 1.2rem; }
 .findings li { margin: .15rem 0; }
+.clip video { max-width: 100%; border-radius: .4rem; display: block; }
+.clip p { margin: .2rem 0 .9rem; font-size: .9rem; }
 summary { cursor: pointer; color: #0969da; margin: .3rem 0; }
 footer { margin: 2.5rem 0 1rem; font-size: .9rem; }
 @media (max-width: 640px) {
@@ -2226,7 +2228,24 @@ def _finding_li(f: dict) -> str:
             + f"{_t(f.get('message'))}</li>")
 
 
-def _findings_html(checks: list) -> str:
+_CLIP_FILE_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}")
+
+
+def _clip_html(cl: dict, slug: str) -> str:
+    name = str(cl.get("file") or "")
+    if not _CLIP_FILE_RE.fullmatch(name) or ".." in name:
+        return ""
+    src = f"../clips/{slug}/{name}"
+    kb = _int(cl.get("bytes"))
+    size = f"{kb // 1024} KB" if kb else ""
+    cap = (f"evidence clip &middot; {_t(cl.get('caption'))}"
+           + (f" &middot; {size}" if size else "")
+           + f" &middot; from the pinned revision, license {_t(cl.get('license'))}")
+    return (f"<div class=clip><video controls loop muted playsinline preload=metadata "
+            f"src='{_t(src)}'></video><p class=dim>{cap}</p></div>")
+
+
+def _findings_html(checks: list, clips: list | None = None, slug: str = "") -> str:
     rank = {"FAIL": 0, "WARN": 1}
     groups = []
     for i, c in enumerate(checks):
@@ -2253,6 +2272,9 @@ def _findings_html(checks: list) -> str:
                 part += (f"<details><summary>{len(serious) - _SERIOUS_SHOWN} more warnings and "
                          "failures</summary><ul>"
                          + "".join(_finding_li(f) for f in serious[_SERIOUS_SHOWN:]) + "</ul></details>")
+        for cl in _as_list(clips):
+            if isinstance(cl, dict) and cl.get("check") == c.get("id"):
+                part += _clip_html(cl, slug)
         if other:
             part += (f"<details><summary>{len(other)} informational note(s)</summary><ul>"
                      + "".join(_finding_li(f) for f in other) + "</ul></details>")
@@ -2288,15 +2310,19 @@ def _audit_page_html(title: str, body: str) -> str:
         + _AUDIT_PAGE_MARKER
         + "<meta name=viewport content='width=device-width,initial-scale=1'>"
         "<meta http-equiv=Content-Security-Policy content=\"default-src 'none'; "
-        "style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"
+        "style-src 'unsafe-inline'; media-src 'self'; base-uri 'none'; form-action 'none'\">"
+        # media-src 'self' is for the evidence clips under docs/clips/ (same origin)
         "<meta name=referrer content=no-referrer>"
         f"<title>{_t(title)}</title><style>{CSS}{AUDIT_PAGE_CSS}</style></head>"
         f"<body>{body}</body></html>\n"
     )
 
 
-def render_audit_page(e: dict, engine: str, max_episodes: int = 0) -> str:
-    """One board row's audit page, from its serialized data.json form."""
+def render_audit_page(e: dict, engine: str, max_episodes: int = 0,
+                      clips: list | None = None) -> str:
+    """One board row's audit page, from its serialized data.json form.
+    clips: evidence clips from docs/clips/manifest.json for this row, embedded
+    under the matching findings."""
     rid = e["id"]
     rep = _as_dict(e.get("report"))
     checks = [c for c in _as_list(rep.get("checks")) if isinstance(c, dict)]
@@ -2420,7 +2446,7 @@ def render_audit_page(e: dict, engine: str, max_episodes: int = 0) -> str:
             + "<h3>Coverage limits</h3><ul class=limits>"
             + "".join(f"<li>{x}</li>" for x in limits) + "</ul>"
             + "<h3>Check verdicts</h3>" + _checks_table(checks)
-            + "<h3>Findings</h3>" + _findings_html(checks)
+            + "<h3>Findings</h3>" + _findings_html(checks, clips, e.get("slug") or "")
             + "</section>")
     footer = (
         "<footer class=dim>Rendered from the board's stored results (<a href='../data.json'>data.json</a>) "
@@ -2470,6 +2496,13 @@ def write_audit_pages(out: Path, entries: list, max_episodes: int = 0,
     rewrite only pages whose bytes changed, then prune orphaned pages."""
     engine = engine or engine_version()
     ids = page_ids if page_ids is not None else audit_page_ids(entries)
+    clips_manifest = {}
+    manifest_path = out / "clips" / "manifest.json"
+    if manifest_path.is_file():
+        try:
+            clips_manifest = json.loads(manifest_path.read_text()).get("clips") or {}
+        except (OSError, ValueError):
+            clips_manifest = {}
     d_dir = out / AUDIT_PAGE_DIR
     if d_dir.is_symlink():
         raise RuntimeError(f"{d_dir} is a symlink; refusing to write audit pages through it")
@@ -2482,7 +2515,8 @@ def write_audit_pages(out: Path, entries: list, max_episodes: int = 0,
         if path.parent != d_dir or not _PAGE_ID_RE.fullmatch(pid):
             raise ValueError(f"unsafe audit page path {path}")
         keep.add(name)
-        text = render_audit_page(e, engine, max_episodes)
+        text = render_audit_page(e, engine, max_episodes,
+                                 clips=clips_manifest.get(e.get("slug") or ""))
         if path.is_file() and not path.is_symlink() and path.read_text(encoding="utf-8") == text:
             continue
         _atomic_text(path, text)
