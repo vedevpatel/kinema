@@ -76,6 +76,18 @@ def test_selection_no_episodes_no_clip():
     assert clips.select_tasks(rows, 10) == []
 
 
+def test_selection_skips_malformed_episode_values():
+    rows = [_row(checks=[_check(findings=[_finding(episodes=("x", None))])])]
+    assert clips.select_tasks(rows, 10) == []
+    rows = [_row(checks=[_check(findings=[_finding(episodes=("x", "4"))])])]
+    assert clips.select_tasks(rows, 10)[0].episode == 4
+
+
+def test_selection_skips_rlds_rows():
+    rows = [_row(rid="rlds/bridge", checks=[_check(findings=[_finding()])])]
+    assert clips.select_tasks(rows, 10) == []
+
+
 def test_selection_only_filter():
     rows = [_row(rid="a/one"), _row(rid="a/two", checks=[_check(findings=[_finding()])])]
     tasks = clips.select_tasks(rows, 10, only={"a/two"})
@@ -98,6 +110,15 @@ def test_v2_video_url_uses_pinned_revision():
     assert seek == -1.0  # resolved by probing the actual file
 
 
+def test_v2_video_url_chunks_every_1000_episodes():
+    url, _ = clips.v2_video_url("a/b", "abc123", "cam", 53191)
+    assert "/videos/chunk-053/cam/episode_053191.mp4" in url
+    url, _ = clips.v2_video_url("a/b", "abc123", "cam", 1000)
+    assert "/videos/chunk-001/cam/episode_001000.mp4" in url
+    url, _ = clips.v2_video_url("a/b", "abc123", "cam", 1016, chunks_size=2000)
+    assert "/videos/chunk-000/cam/episode_001016.mp4" in url
+
+
 def test_cam_safe_strips_feature_prefix():
     assert clips.cam_safe("observation.images.image_3") == "image_3"
     assert clips.cam_safe("observation.images.wrist") == "wrist"
@@ -110,6 +131,14 @@ def test_manifest_round_trip(tmp_path):
     clips.save_manifest(tmp_path, m)
     back = clips.load_manifest(tmp_path)
     assert back["clips"]["a--b"][0]["file"] == "x.mp4"
+
+
+def test_skip_records_once_per_reason():
+    m = {"skipped": []}
+    clips._skip(m, "a/b", "visual-quality", "nope")
+    clips._skip(m, "a/b", "visual-quality", "nope")
+    clips._skip(m, "a/b", "stuck-actuator", "nope")
+    assert len(m["skipped"]) == 2
 
 
 def _page_entry(findings):

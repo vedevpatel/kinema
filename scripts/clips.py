@@ -94,6 +94,8 @@ def select_tasks(rows: list[dict], max_clips: int, only: set[str] | None = None)
             continue
         if only and repo_id not in only:
             continue
+        if r.get("rlds") or str(repo_id).startswith("rlds/"):
+            continue  # GCS/RLDS rows have no Hub video layout to resolve
         rev = r.get("revision") or ""
         fmt = rep.get("format_version") or ""
         for c in rep.get("checks") or []:
@@ -107,9 +109,15 @@ def select_tasks(rows: list[dict], max_clips: int, only: set[str] | None = None)
                     continue
                 det = f.get("details") or {}
                 eps = det.get("episodes") or []
-                if not eps:
+                parsed = []
+                for e in eps:
+                    try:
+                        parsed.append(int(e))
+                    except (TypeError, ValueError):
+                        continue
+                if not parsed:
                     continue
-                ep = int(sorted(int(e) for e in eps)[0])
+                ep = int(sorted(parsed)[0])
                 seen.add(key)
                 candidates.append((rank[f["severity"]], order, ClipTask(
                     repo_id=repo_id, slug=repo_id.replace("/", "--"), revision=rev, fmt=fmt,
@@ -150,9 +158,12 @@ def cam_safe(camera: str) -> str:
     return _PAGE_SLUG_SAFE.sub("_", c)
 
 
-def v2_video_url(repo_id: str, revision: str, camera: str, episode: int) -> tuple[str, float]:
-    """v2.x layout: one mp4 per episode. Seek resolved later via ffprobe."""
-    return (f"{HUB}/datasets/{repo_id}/resolve/{revision}/videos/chunk-000/"
+def v2_video_url(repo_id: str, revision: str, camera: str, episode: int,
+                 chunks_size: int = 1000) -> tuple[str, float]:
+    """v2.x layout: one mp4 per episode, grouped chunks_size episodes per
+    chunk directory. Seek resolved later via ffprobe."""
+    chunk = episode // chunks_size if chunks_size > 0 else 0
+    return (f"{HUB}/datasets/{repo_id}/resolve/{revision}/videos/chunk-{chunk:03d}/"
             f"{_cam_dir(camera)}/episode_{episode:06d}.mp4", -1.0)
 
 
@@ -190,11 +201,14 @@ def v3_video_url(repo_id: str, revision: str, camera: str, episode: int,
     return url, ts
 
 
-def first_video_camera(repo_id: str, revision: str, tmp: Path) -> str:
-    """First video feature key, for findings that name no camera."""
+def fetch_info(repo_id: str, revision: str, tmp: Path) -> dict:
     info_path = tmp / "info.json"
     _download(f"{HUB}/datasets/{repo_id}/resolve/{revision}/meta/info.json", info_path)
-    info = json.loads(info_path.read_text())
+    return json.loads(info_path.read_text())
+
+
+def first_video_camera(info: dict) -> str:
+    """First video feature key, for findings that name no camera."""
     for key, feat in (info.get("features") or {}).items():
         if isinstance(feat, dict) and feat.get("dtype") == "video":
             return key
@@ -221,12 +235,14 @@ def cut_clip(url: str, seek: float, seconds: float, out_path: Path) -> None:
 
 def make_clip(task: ClipTask, license_id: str, out_dir: Path, seconds: float,
               max_clip_mb: int, tmp: Path) -> ClipResult:
-    camera = task.camera or first_video_camera(task.repo_id, task.revision, tmp)
+    info = fetch_info(task.repo_id, task.revision, tmp)
+    camera = task.camera or first_video_camera(info)
     if task.fmt.startswith("v3"):
         url, seek = v3_video_url(task.repo_id, task.revision, camera, task.episode, tmp)
         seek += 0.5  # land inside the episode, past any boundary frame
     else:
-        url, seek = v2_video_url(task.repo_id, task.revision, camera, task.episode)
+        url, seek = v2_video_url(task.repo_id, task.revision, camera, task.episode,
+                                 int(info.get("chunks_size") or 1000))
         if seek < 0:
             seek = max(0.0, probe_duration(url) / 2 - seconds / 2)
     name = f"{task.check}-{cam_safe(camera)}-ep{task.episode}.mp4"
@@ -244,6 +260,13 @@ def make_clip(task: ClipTask, license_id: str, out_dir: Path, seconds: float,
         severity=task.severity, license=license_id, source_url=url,
         source_revision=task.revision, sha256=digest, bytes=size,
         caption=f"{task.check} on {camera}, episode {task.episode}")
+
+
+def _skip(manifest: dict, repo_id: str, check: str, reason: str) -> None:
+    """Record a skip once per (id, check, reason); re-runs must not pile up."""
+    entry = {"id": repo_id, "check": check, "reason": reason}
+    if entry not in manifest["skipped"]:
+        manifest["skipped"].append(entry)
 
 
 def load_manifest(out_dir: Path) -> dict:
@@ -283,9 +306,8 @@ def main() -> int:
             try:
                 lic = fetch_license(task.repo_id)
                 if not license_allowed(lic):
-                    manifest["skipped"].append(
-                        {"id": task.repo_id, "check": task.check,
-                         "reason": f"license {lic!r} not on the redistribution allowlist"})
+                    _skip(manifest, task.repo_id, task.check,
+                          f"license {lic!r} not on the redistribution allowlist")
                     continue
                 res = make_clip(task, lic, out_dir, args.seconds, args.max_clip_mb, Path(td))
                 slot = manifest["clips"].setdefault(task.slug, [])
@@ -297,8 +319,7 @@ def main() -> int:
                 print(f"clip  {task.repo_id} {res.file} {res.bytes} bytes")
             except Exception as e:  # one bad finding must not stop the pass
                 failed += 1
-                manifest["skipped"].append(
-                    {"id": task.repo_id, "check": task.check, "reason": f"{type(e).__name__}: {e}"})
+                _skip(manifest, task.repo_id, task.check, f"{type(e).__name__}: {e}")
                 print(f"skip  {task.repo_id} {task.check}: {e}", file=sys.stderr)
     save_manifest(out_dir, manifest)
     print(f"{done} clip(s) written, {failed} skipped; manifest at {out_dir}/manifest.json")
