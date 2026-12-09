@@ -246,6 +246,15 @@ a score difference: the checker uses exact per-episode stats where available.
 Inspect the per-check evidence, engine stamp and video coverage before comparing
 scores. Score examples are snapshots, not current promises.
 
+## HDF5 and MCAP
+
+Besides LeRobot and RLDS, `kinema check` reads HDF5 (robomimic `data/demo_N`, ALOHA/ACT per-episode files) and MCAP (JSON, ROS 1, ROS 2 or protobuf messages; state topic plus an action/command topic) from a local file or folder. Install the readers with `pip install "kinema[formats]"`. The source is converted into a temporary LeRobot layout and every check runs unchanged. When a file carries no frame rate, kinema assumes 20 Hz and records `fps_assumed` in the converted metadata. Converted sources carry no video, task text or task labels, so checks that need them see nothing to check (the converted `info.json` lists these as `conversion_notes`). For MCAP, `kinema check` prints the chosen state and action topics and the share of frames that reuse an earlier command (also stored as `source_topics` and `action_held_fraction`); a command older than max(0.5 s, 5 command periods) is never held, so those frames are dropped.
+
+```bash
+kinema check demos.hdf5
+kinema check ./recordings/   # folder of .mcap files, one episode each
+```
+
 ## Try it on the demo dataset
 
 ```bash

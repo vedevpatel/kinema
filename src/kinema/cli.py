@@ -72,6 +72,7 @@ def _audit(args) -> DatasetReport | None:
             file=sys.stderr,
         )
 
+    args._ctx = ctx  # the gate's clip step reuses the loaded dataset
     report = DatasetReport(
         source=args.source,
         format_version=ctx.format_version,
@@ -189,6 +190,21 @@ def _run_gate(args) -> int:
         else:
             with open(args.json, "w") as f:
                 f.write(text + "\n")
+    if getattr(args, "clips_dir", None):
+        from pathlib import Path
+
+        from kinema.gate_clips import write_gate_clips
+
+        clips = write_gate_clips(args._ctx, report, Path(args.clips_dir))
+        if clips:
+            lines = ["", "**Evidence clips** (in the `" + args.clips_dir + "` folder):"]
+            lines += [f"- `{c['file']}`: {c['severity']} {c['check']}, camera {c['camera']}, episode {c['episode']}" for c in clips]
+            extra = "\n".join(lines) + "\n"
+            if args.markdown not in (None, "-"):
+                with open(args.markdown, "a") as f:
+                    f.write(extra)
+            else:
+                print(extra)
     if args.markdown is None and args.json != "-":
         print(summary)
 
@@ -258,6 +274,7 @@ def main(argv=None) -> int:
     p_gate.add_argument("--fail-on-new-warn", action="store_true", help="also fail on new WARNs and severity regressions")
     p_gate.add_argument("--json", nargs="?", const="-", default=None, help="write gate result JSON (to PATH, or stdout)")
     p_gate.add_argument("--markdown", nargs="?", const="-", default=None, help="write gate summary markdown (to PATH, or stdout)")
+    p_gate.add_argument("--clips-dir", default=None, help="write short evidence clips of flagged episodes here (local datasets with video; needs ffmpeg)")
     p_gate.set_defaults(func=_run_gate)
 
     p_report = sub.add_parser("report", help="re-render a saved JSON report")

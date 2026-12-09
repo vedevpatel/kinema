@@ -446,6 +446,14 @@ def _resolve_source(
     if not forced_hub and p.exists():
         if p.suffix == ".zip":
             return _extract_zip(p), None, None
+        from kinema.formats import FormatError, convert_to_lerobot, detect_format
+
+        fmt = detect_format(p)
+        if fmt:  # HDF5 / MCAP: convert to a temporary LeRobot layout, checks run unchanged
+            try:
+                return convert_to_lerobot(p, fmt, max_episodes=max_episodes), None, None
+            except FormatError as e:
+                raise DatasetError(str(e)) from e
         return p, None, None
     # Treat as a Hub repo id.
     if "/" not in src:
