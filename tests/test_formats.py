@@ -183,3 +183,20 @@ def test_mcap_leader_follower_topics_and_names(tmp_path):
     assert ctx.state.shape == (60, 4) and ctx.action.shape == (60, 4)
     assert np.allclose(ctx.action - ctx.state, 0.02)
     assert ctx.state_names == ["j1", "j2", "j3", "j4"]
+
+
+def test_mcp_run_checks_reads_hdf5_and_mcap(tmp_path):
+    """The MCP copilot takes the same sources as the CLI."""
+    from test_mcp_protocol import Session, _text
+
+    h5 = tmp_path / "demo.hdf5"
+    _robomimic(h5)
+    mc = tmp_path / "mc"
+    mc.mkdir()
+    for i in range(3):
+        _mcap_json(mc / f"ep{i}.mcap")
+    s = Session()
+    for n, src in enumerate((h5, mc)):
+        reply = s.call(n, "run_checks", {"dataset": str(src), "report_path": str(tmp_path / f"r{n}.json")})
+        assert not reply["result"].get("isError"), _text(reply)
+        assert json.loads(_text(reply))["episodes"] in (8, 3)
