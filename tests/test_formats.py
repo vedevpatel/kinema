@@ -408,3 +408,25 @@ def test_detect_format_ignores_lerobot_and_hidden(tmp_path):
     (hid / ".cache").mkdir(parents=True)
     (hid / ".cache" / "x.hdf5").write_bytes(b"")
     assert detect_format(hid) is None
+
+
+def test_dual_arm_rig_joins_left_and_right_and_skips_effort_topics(tmp_path):
+    """Mirrored left/right measured and desired joint topics become one 6-wide state and action;
+    effort and gripper topics are not mistaken for the state."""
+    rng = np.random.default_rng(6)
+    L, R = _traj(rng, 40, 3), _traj(rng, 40, 3)
+    ch = []
+    for side, q in (("left", L), ("right", R)):
+        ch.append((f"/rig/{side}/measured_joint_states", "sensor_msgs/msg/JointState",
+                   lambda i, q=q: {"position": q[i].tolist()}, 0, 40))
+        ch.append((f"/rig/{side}/desired_joint_states", "sensor_msgs/msg/JointState",
+                   lambda i, q=q: {"position": (q[i] + 0.01).tolist()}, 0, 40))
+        ch.append((f"/rig/{side}/external_joint_torques", "sensor_msgs/msg/JointState",
+                   lambda i: {"position": [9.0, 9.0, 9.0]}, 0, 40))
+        ch.append((f"/rig/{side}/gripper/joint_states", "sensor_msgs/msg/JointState",
+                   lambda i: {"position": [0.5]}, 0, 40))
+    _json_mcap(tmp_path / "a.mcap", ch)
+    ctx = load_dataset(str(tmp_path / "a.mcap"))
+    assert ctx.state.shape == (40, 6) and ctx.action.shape == (40, 6)
+    assert np.allclose(ctx.state[:, :3], L) and np.allclose(ctx.state[:, 3:], R)
+    assert np.allclose(ctx.action - ctx.state, 0.01)

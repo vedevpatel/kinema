@@ -218,7 +218,10 @@ def _hdf5_episodes(path: Path, max_episodes: int | None = None) -> tuple[list[Ra
 
 # --- MCAP ----------------------------------------------------------------
 
-_ACTION_HINT = re.compile(r"action|command|cmd|leader|teleop|target|goal", re.I)
+_ACTION_HINT = re.compile(r"action|command|cmd|leader|teleop|target|goal|desired", re.I)
+# effort, wrench, pose and similar topics are never the joint state or action
+_NOT_JOINT = re.compile(r"torque|effort|wrench|twist|pose|transition|diagnostic|gripper", re.I)
+_SIDE = re.compile(r"(?<![A-Za-z])(left|right)(?![A-Za-z])")
 # Bulky or non-joint message types, matched exactly on the last path segment of
 # the schema name (sensor_msgs/msg/Image, foxglove.RawImage, ...). Never decoded.
 _SKIP_TYPES = frozenset({
@@ -325,17 +328,37 @@ def _rank(schema: str) -> int:
     return 0
 
 
-def _pick_topics(topics: dict[str, str]) -> tuple[str | None, str | None]:
-    """Choose the state and action topics. Joint-type schemas win over generic
-    ones; ties break on topic name so the choice never depends on file order."""
+def _side_group(cands: list[str]) -> list[str]:
+    """Topics that differ only in a left/right path segment form one multi-arm
+    group, ordered left then right. Otherwise the first candidate alone."""
+    groups: dict[str, list[str]] = {}
+    for t in cands:
+        groups.setdefault(_SIDE.sub("{side}", t), []).append(t)
+    if not groups:
+        return []
+    key = max(groups, key=lambda k: (len(groups[k]), k == cands[0] or cands[0] in groups[k]))
+    members = groups[key]
+    if len(members) == 1:
+        return [cands[0]]
+    return sorted(members, key=lambda t: (0 if re.search(r"(?<![A-Za-z])left(?![A-Za-z])", t) else 1, t))
+
+
+def _pick_groups(topics: dict[str, str]) -> tuple[list[str], list[str]]:
+    """State and action topic lists. Joint-type schemas win over generic ones;
+    ties break on topic name so the choice never depends on file order. A rig
+    that publishes left and right arms on mirrored topics yields both, in order."""
     ordered = sorted(topics, key=lambda t: (-_rank(topics[t]), t))
-    action = next((t for t in ordered if _ACTION_HINT.search(t)), None)
-    rest = [t for t in ordered if t != action]
-    # the follower's own joint state is the state; a leader/teleop topic is the action
-    state = (next((t for t in rest if _type_name(topics[t]) in _PREFERRED_TYPES and not _ACTION_HINT.search(t)), None)
-             or next((t for t in rest if _type_name(topics[t]) in _PREFERRED_TYPES), None)
-             or next((t for t in rest if _STATE_HINT.search(t) and not _ACTION_HINT.search(t)), None))
-    return state, action
+    usable = [t for t in ordered if not _NOT_JOINT.search(t)]
+    action_c = [t for t in usable if _ACTION_HINT.search(t)]
+    rest = [t for t in usable if t not in action_c]
+    state_c = ([t for t in rest if _type_name(topics[t]) in _PREFERRED_TYPES]
+               or [t for t in rest if _STATE_HINT.search(t)])
+    return (_side_group(state_c) if state_c else []), (_side_group(action_c) if action_c else [])
+
+
+def _pick_topics(topics: dict[str, str]) -> tuple[str | None, str | None]:
+    st, ac = _pick_groups(topics)
+    return (st[0] if st else None), (ac[0] if ac else None)
 
 
 def _stack(rows: list[np.ndarray], topic: str, fp: Path) -> np.ndarray:
@@ -379,32 +402,70 @@ def _mcap_episodes(path: Path, max_episodes: int | None = None) -> tuple[list[Ra
             schemas[topic] = schema
         if not series:
             raise FormatError(f"{fp}: no numeric vector messages found (JSON, ROS 1, ROS 2 or protobuf topics expected)")
-        st_topic, act_topic = _pick_topics(schemas)
-        if act_topic is None:
+        st_topics, act_topics = _pick_groups(schemas)
+        if not act_topics:
             raise FormatError(f"{fp}: no action/command topic found (topics: {sorted(series)})")
-        base = st_topic or act_topic
+        act_topic = act_topics[0]
+        base_group = st_topics or act_topics
+        base = base_group[0]
         base_t = np.array([t for t, _ in series[base]], dtype=np.int64)
         order = np.argsort(base_t, kind="stable")
         base_t = base_t[order]
-        state = _stack([series[base][i][1] for i in order], base, fp) if st_topic else None
-        a_t = np.array([t for t, _ in series[act_topic]], dtype=np.int64)
-        a_order = np.argsort(a_t, kind="stable")
-        a_t = a_t[a_order]
-        a_v = _stack([series[act_topic][i][1] for i in a_order], act_topic, fp)
-        keep, action, held = _hold_action(base_t, a_t, a_v)
+
+        def _member(topic: str) -> tuple[np.ndarray, np.ndarray]:
+            tt = np.array([t for t, _ in series[topic]], dtype=np.int64)
+            o = np.argsort(tt, kind="stable")
+            return tt[o], _stack([series[topic][i][1] for i in o], topic, fp)
+
+        keep = np.ones(len(base_t), dtype=bool)
+        state = None
+        if st_topics:
+            cols = []
+            for tp in st_topics:
+                if tp == base:
+                    cols.append(_stack([series[base][i][1] for i in order], base, fp))
+                else:
+                    tt, vv = _member(tp)
+                    k, v_, _h = _hold_action(base_t, tt, vv)
+                    keep &= k
+                    cols.append(np.zeros((len(base_t), vv.shape[1])) if not k.any() else
+                                vv[np.clip(np.searchsorted(tt, base_t, side="right") - 1, 0, None)])
+            state = np.concatenate(cols, axis=1)
+        act_cols, helds = [], []
+        for tp in act_topics:
+            tt, vv = _member(tp)
+            k, _v, h = _hold_action(base_t, tt, vv)
+            keep &= k
+            act_cols.append(vv[np.clip(np.searchsorted(tt, base_t, side="right") - 1, 0, None)])
+            helds.append(h)
+        held = float(np.mean(helds))
         if not keep.any():
             raise FormatError(f"{fp}: no frame has a fresh {act_topic} command (stale or out of time range)")
+        action = np.concatenate(act_cols, axis=1)[keep]
         if state is not None:
             state = state[keep]
         ts = (base_t[keep] - base_t[keep][0]) / 1e9
-        st_names, act_names = names.get(st_topic) if st_topic else None, names.get(act_topic)
-        if st_names and act_names and st_names != act_names and sorted(st_names) == sorted(act_names):
+
+        def _joined(group: list[str]) -> list | None:
+            if len(group) == 1:
+                return names.get(group[0])
+            parts = [names.get(g) for g in group]
+            if any(pn is None for pn in parts):
+                return None
+            return [f"{g.strip('/').replace('/', '.')}:{n}" for g, pn in zip(group, parts) for n in (pn or [])]
+
+        st_names = _joined(st_topics) if st_topics else None
+        act_names = _joined(act_topics)
+        if len(st_topics) == 1 and len(act_topics) == 1 and st_names and act_names \
+                and st_names != act_names and sorted(st_names) == sorted(act_names):
             action = action[:, [act_names.index(n) for n in st_names]]  # one joint order for state and action
             act_names = st_names
-        print(f"kinema: {fp.name}: state={st_topic or '-'} action={act_topic} "
-              f"frames={int(keep.sum())}/{len(keep)} held-command={held:.0%}", file=sys.stderr)
+        ignored = sorted(t for t in schemas if t not in st_topics and t not in act_topics)
+        print(f"kinema: {fp.name}: state={'+'.join(st_topics) or '-'} action={'+'.join(act_topics)} "
+              f"frames={int(keep.sum())}/{len(keep)} held-command={held:.0%}"
+              + (f" ignored-vector-topics={len(ignored)}" if ignored else ""), file=sys.stderr)
         episodes.append(RawEpisode(state, action, ts, fp.name, st_names, act_names, held))
-        episodes[-1].topics = (st_topic, act_topic)
+        episodes[-1].topics = ('+'.join(st_topics) or None, '+'.join(act_topics))
     if not episodes:
         raise FormatError(f"no MCAP files found under {path}")
     return episodes, None
