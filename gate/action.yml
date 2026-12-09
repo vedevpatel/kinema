@@ -73,7 +73,18 @@ runs:
       shell: bash
       # The action installs the engine from the exact ref the action was
       # pinned to, so engine and gate logic can never drift apart.
-      run: python3 -m pip install --quiet "${{ github.action_path }}/.."
+      env:
+        SRC: ${{ github.action_path }}/..
+      run: |
+        # Several gate steps in one job share a single install of the same ref.
+        key=$(printf '%s' "$(cd "$SRC" && pwd -P)" | cksum | cut -d' ' -f1)
+        marker="${RUNNER_TEMP:-/tmp}/.kinema-installed-$key"
+        if [ -f "$marker" ] && python3 -c "import kinema" 2>/dev/null; then
+          echo "kinema already installed from this ref; skipping."
+        else
+          python3 -m pip install --quiet --disable-pip-version-check "$SRC"
+          touch "$marker"
+        fi
 
     - name: Install ffmpeg for evidence clips
       if: ${{ inputs.clips == 'true' }}
