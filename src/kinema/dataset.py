@@ -451,7 +451,7 @@ def _resolve_source(
         fmt = detect_format(p)
         if fmt:  # HDF5 / MCAP: convert to a temporary LeRobot layout, checks run unchanged
             try:
-                return convert_to_lerobot(p, fmt), None, None
+                return convert_to_lerobot(p, fmt, max_episodes=max_episodes), None, None
             except FormatError as e:
                 raise DatasetError(str(e)) from e
         return p, None, None

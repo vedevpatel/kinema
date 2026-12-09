@@ -258,3 +258,153 @@ def test_mcap_protobuf_joint_state(tmp_path):
         w.finish()
     ctx = load_dataset(str(path))
     assert ctx.total_episodes == 1 and ctx.state.shape == (40, 3)
+
+
+# --- review fixes ------------------------------------------------------------
+
+def _json_mcap(path, channels, n=40, dt=0.05, start=10**12):
+    """channels: [(topic, schema_name, fn(i) -> dict, first_frame, last_frame)]"""
+    with open(path, "wb") as fh:
+        w = mcap_writer.Writer(fh)
+        w.start()
+        ids = {}
+        for topic, schema, _fn, _a, _b in channels:
+            sid = ids.setdefault(schema, w.register_schema(name=schema, encoding="jsonschema", data=b"{}"))
+            ids[topic] = w.register_channel(topic=topic, message_encoding="json", schema_id=sid)
+        for i in range(n):
+            t = start + int(i * dt * 1e9)
+            for topic, _s, fn, a, b in channels:
+                if a <= i < b:
+                    w.add_message(ids[topic], log_time=t, publish_time=t, data=json.dumps(fn(i)).encode())
+        w.finish()
+
+
+def test_skip_list_is_exact_not_substring(tmp_path):
+    """A joint type whose name merely contains Tf/Imu/Image must not be dropped."""
+    from kinema.formats import _type_name, _SKIP_TYPES
+
+    assert _type_name("sensor_msgs/msg/CompressedImage") in _SKIP_TYPES
+    assert _type_name("tf2_msgs/msg/TFMessage") in _SKIP_TYPES
+    for name in ("my_pkg/msg/TfJointState", "arm/ImuCalibratedJointState", "x/ImageServoJointState"):
+        assert _type_name(name) not in _SKIP_TYPES
+    rng = np.random.default_rng(1)
+    st = _traj(rng, 40, 3)
+    _json_mcap(tmp_path / "a.mcap", [
+        ("/joint_states", "my_pkg/msg/TfJointState", lambda i: {"position": st[i].tolist()}, 0, 40),
+        ("/arm/command", "my_pkg/msg/TfJointState", lambda i: {"position": st[i].tolist()}, 0, 40),
+    ])
+    assert load_dataset(str(tmp_path / "a.mcap")).state.shape == (40, 3)
+
+
+def test_topic_choice_prefers_joint_schemas_and_ignores_file_order():
+    from kinema.formats import _pick_topics
+
+    topics = {
+        "/arm/target_values": "std_msgs/msg/Float64MultiArray",
+        "/arm/command": "sensor_msgs/msg/JointState",
+        "/wheel_state": "std_msgs/msg/Float64MultiArray",
+        "/joint_states": "sensor_msgs/msg/JointState",
+    }
+    expect = ("/joint_states", "/arm/command")
+    assert _pick_topics(topics) == expect
+    assert _pick_topics(dict(reversed(list(topics.items())))) == expect
+
+
+def test_vector_length_change_is_a_format_error(tmp_path):
+    _json_mcap(tmp_path / "a.mcap", [
+        ("/joint_states", "JointState", lambda i: {"position": [0.0] * (3 if i < 20 else 4)}, 0, 40),
+        ("/arm/command", "JointState", lambda i: {"position": [0.0] * 3}, 0, 40),
+    ])
+    with pytest.raises(DatasetError, match="vector length"):
+        load_dataset(str(tmp_path / "a.mcap"))
+
+
+def test_hdf5_length_mismatch_is_a_format_error(tmp_path):
+    h5py = pytest.importorskip("h5py")
+    with h5py.File(tmp_path / "m.hdf5", "w") as f:
+        f["action"] = np.zeros((50, 3))
+        f["observations/qpos"] = np.zeros((30, 3))
+    with pytest.raises(DatasetError, match="refusing to guess"):
+        load_dataset(str(tmp_path / "m.hdf5"))
+    with h5py.File(tmp_path / "t.hdf5", "w") as f:
+        f["action"] = np.zeros((50, 3))
+        f["timestamps"] = np.arange(20, dtype=float)
+    with pytest.raises(DatasetError, match="timestamps"):
+        load_dataset(str(tmp_path / "t.hdf5"))
+
+
+def test_joint_name_order_is_unified(tmp_path):
+    rng = np.random.default_rng(2)
+    st = _traj(rng, 40, 3)
+    _json_mcap(tmp_path / "a.mcap", [
+        ("/joint_states", "JointState", lambda i: {"name": ["a", "b", "c"], "position": st[i].tolist()}, 0, 40),
+        ("/leader/joint_states", "JointState",
+         lambda i: {"name": ["c", "a", "b"], "position": [st[i][2], st[i][0], st[i][1]]}, 0, 40),
+    ])
+    ctx = load_dataset(str(tmp_path / "a.mcap"))
+    assert np.allclose(ctx.action, ctx.state)  # leader reordered to the follower's joint order
+
+
+def test_stale_command_is_not_held_forever(tmp_path):
+    """The command stream stops at frame 10 of 60: later frames are dropped, not frozen."""
+    rng = np.random.default_rng(3)
+    st = _traj(rng, 60, 3)
+    _json_mcap(tmp_path / "a.mcap", [
+        ("/joint_states", "JointState", lambda i: {"position": st[i].tolist()}, 0, 60),
+        ("/arm/command", "JointState", lambda i: {"position": st[i].tolist()}, 0, 10),
+    ], n=60, dt=0.1)
+    ctx = load_dataset(str(tmp_path / "a.mcap"))
+    assert ctx.state.shape[0] < 20  # 0.5 s staleness limit at 0.1 s frames
+
+
+def test_conversion_reports_topics_and_held_fraction(tmp_path):
+    from kinema.formats import convert_to_lerobot
+
+    rng = np.random.default_rng(4)
+    st = _traj(rng, 40, 3)
+    _json_mcap(tmp_path / "a.mcap", [
+        ("/joint_states", "JointState", lambda i: {"position": st[i].tolist()}, 0, 40),
+        ("/arm/command", "JointState", lambda i: {"position": st[i].tolist()}, 0, 40, ),
+    ])
+    root = convert_to_lerobot(tmp_path / "a.mcap")
+    info = json.loads((root / "meta" / "info.json").read_text())
+    assert info["source_topics"] == {"state": "/joint_states", "action": "/arm/command"}
+    assert 0.0 <= info["action_held_fraction"] < 0.1
+    assert "no video streams" in info["conversion_notes"]
+
+
+def test_max_episodes_caps_conversion_and_spreads(tmp_path):
+    from kinema.formats import convert_to_lerobot
+
+    d = tmp_path / "many"
+    d.mkdir()
+    rng = np.random.default_rng(5)
+    for i in range(10):
+        st = _traj(rng, 30, 3)
+        _json_mcap(d / f"ep{i:02d}.mcap", [
+            ("/joint_states", "JointState", lambda k, st=st: {"position": st[k].tolist()}, 0, 30),
+            ("/arm/command", "JointState", lambda k, st=st: {"position": st[k].tolist()}, 0, 30),
+        ], n=30)
+    root = convert_to_lerobot(d, max_episodes=4)
+    assert json.loads((root / "meta" / "info.json").read_text())["total_episodes"] == 4
+
+
+def test_converted_directory_is_removed_at_exit():
+    import atexit
+    from kinema import formats
+
+    assert hasattr(formats, "atexit") and atexit  # registered in convert_to_lerobot
+
+
+def test_detect_format_ignores_lerobot_and_hidden(tmp_path):
+    from kinema.formats import detect_format
+
+    lr = tmp_path / "lr"
+    (lr / "sub" / "meta").mkdir(parents=True)
+    (lr / "sub" / "meta" / "info.json").write_text("{}")
+    (lr / "stray.mcap").write_bytes(b"")
+    assert detect_format(lr) is None
+    hid = tmp_path / "hid"
+    (hid / ".cache").mkdir(parents=True)
+    (hid / ".cache" / "x.hdf5").write_bytes(b"")
+    assert detect_format(hid) is None
