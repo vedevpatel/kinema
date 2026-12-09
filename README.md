@@ -62,7 +62,7 @@ all: the dataset failed to load, or `--config` / an argument was invalid.
 ## The checks
 
 The long form of each check - method, severity logic, config knobs, known limits -
-lives in [docs/checks.md](docs/checks.md).
+lives in [docs/checks.md](docs/checks.md); how the checks are validated is in [docs/methodology.md](docs/methodology.md).
 
 | check | what it catches | why it kills fine-tunes |
 |---|---|---|
