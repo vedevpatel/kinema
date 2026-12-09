@@ -21,10 +21,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install kinema and write synthetic datasets
         run: |
+          # ffmpeg installs in the background while pip runs.
+          ( sudo apt-get install -y -qq --no-install-recommends ffmpeg \
+            || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; } ) \
+            >"$RUNNER_TEMP/apt.log" 2>&1 &
+          apt_pid=$!
           python -m pip install --quiet .
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          wait "$apt_pid" || { cat "$RUNNER_TEMP/apt.log"; exit 1; }
           kinema synth "$RUNNER_TEMP/clean" --episodes 24
           kinema synth "$RUNNER_TEMP/bad" --episodes 24 --defects calibration-drift,stats-drift
           python - <<'PY'
