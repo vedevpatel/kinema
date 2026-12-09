@@ -110,6 +110,26 @@ jobs:
             held-transitions.json
           if-no-files-found: ignore
           retention-days: 14
+      - name: refresh evidence clips
+        if: always()
+        continue-on-error: true
+        # one dataset per process: a decode spike kills one clip, not the pass
+        run: |
+          timeout 600 python - <<'EOF'
+          import json, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          import clips
+          rows = json.loads(Path("docs/data.json").read_text())["datasets"]
+          have = set(clips.load_manifest(Path("docs/clips"))["clips"])
+          seen = set()
+          for t in clips.select_tasks(rows, 40):
+              if t.slug in have or t.repo_id in seen:
+                  continue
+              seen.add(t.repo_id)
+              subprocess.run([sys.executable, "scripts/clips.py", "--only", t.repo_id,
+                              "--max-clips", "2"], check=False)
+          EOF
       - name: commit site
         if: always()
         run: |
