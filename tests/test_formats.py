@@ -200,3 +200,61 @@ def test_mcp_run_checks_reads_hdf5_and_mcap(tmp_path):
         reply = s.call(n, "run_checks", {"dataset": str(src), "report_path": str(tmp_path / f"r{n}.json")})
         assert not reply["result"].get("isError"), _text(reply)
         assert json.loads(_text(reply))["episodes"] in (8, 3)
+
+
+def test_mcap_ros1_joint_state(tmp_path):
+    ros1w = pytest.importorskip("mcap_ros1.writer")
+    path = tmp_path / "r1.mcap"
+    rng = np.random.default_rng(4)
+    state = _traj(rng, 40, 3)
+    with open(path, "wb") as fh:
+        w = ros1w.Writer(fh)
+        for i in range(40):
+            t = int(i * 0.05 * 1e9) + 10**12
+            for topic in ("/joint_states", "/arm/command"):
+                w.write_message(topic, _Ros1JointState(["a", "b", "c"], state[i].tolist()), log_time=t, publish_time=t)
+        w.finish()
+    ctx = load_dataset(str(path))
+    assert ctx.total_episodes == 1 and ctx.state.shape == (40, 3)
+
+
+class _Ros1JointState:
+    _type = "sensor_msgs/JointState"
+    _full_text = "string[] name\nfloat64[] position\n"
+    _md5sum = "00000000000000000000000000000000"
+
+    def __init__(self, name, position):
+        self.name, self.position = name, position
+
+    def serialize(self, buff):
+        import struct
+        buff.write(struct.pack("<I", len(self.name)))
+        for n in self.name:
+            b = n.encode()
+            buff.write(struct.pack("<I", len(b)) + b)
+        buff.write(struct.pack("<I", len(self.position)))
+        buff.write(struct.pack(f"<{len(self.position)}d", *self.position))
+
+
+def test_mcap_protobuf_joint_state(tmp_path):
+    pbw = pytest.importorskip("mcap_protobuf.writer")
+    from google.protobuf import descriptor_pb2, descriptor_pool, message_factory
+    fd = descriptor_pb2.FileDescriptorProto(name="js.proto", package="robot", syntax="proto3")
+    m = fd.message_type.add(name="JointState")
+    m.field.add(name="name", number=1, type=9, label=3)
+    m.field.add(name="position", number=2, type=1, label=3)
+    pool = descriptor_pool.DescriptorPool()
+    pool.Add(fd)
+    cls = message_factory.GetMessageClass(pool.FindMessageTypeByName("robot.JointState"))
+    path = tmp_path / "pb.mcap"
+    rng = np.random.default_rng(5)
+    state = _traj(rng, 40, 3)
+    with open(path, "wb") as fh:
+        w = pbw.Writer(fh)
+        for i in range(40):
+            t = int(i * 0.05 * 1e9) + 10**12
+            for topic in ("/joint_states", "/arm/command"):
+                w.write_message(topic, cls(name=["a", "b", "c"], position=state[i].tolist()), log_time=t, publish_time=t)
+        w.finish()
+    ctx = load_dataset(str(path))
+    assert ctx.total_episodes == 1 and ctx.state.shape == (40, 3)

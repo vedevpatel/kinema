@@ -15,7 +15,7 @@ HDF5 (needs `pip install kinema[hdf5]`):
 
 MCAP (needs `pip install kinema[mcap]`):
   * one .mcap file per episode (a directory of them is one dataset)
-  * JSON-encoded messages or ROS 2 CDR messages
+  * JSON, ROS 1, ROS 2 (CDR) or protobuf messages
   * state topic: first sensor_msgs/JointState-like topic (position field), or a
     topic whose name contains "state" / "joint"
   * action topic: a topic whose name contains "action", "command" or "cmd"
@@ -222,11 +222,13 @@ def _names(msg) -> list[str] | None:
 def _decode_all(fp: Path):
     """Yield (topic, schema_name, log_time_ns, vector, joint_names) for every vector message."""
     make_reader = _import_mcap()
-    try:
-        from mcap_ros2.decoder import DecoderFactory as Ros2Factory
-        ros2 = Ros2Factory()
-    except ImportError:
-        ros2 = None
+    # one decoder factory per message encoding family; each is optional
+    factories = []
+    for mod in ("mcap_ros2.decoder", "mcap_ros1.decoder", "mcap_protobuf.decoder"):
+        try:
+            factories.append(__import__(mod, fromlist=["DecoderFactory"]).DecoderFactory())
+        except ImportError:
+            continue
     decoders: dict[int, object] = {}
     try:
         with open(fp, "rb") as fh:
@@ -238,10 +240,11 @@ def _decode_all(fp: Path):
                 if enc == "json":
                     decoded = json.loads(message.data)
                 else:
-                    if ros2 is None:
-                        raise FormatError(f"{fp}: {enc} messages need mcap-ros2-support: pip install 'kinema[mcap]'")
                     if channel.id not in decoders:
-                        decoders[channel.id] = ros2.decoder_for(enc, schema)
+                        decoders[channel.id] = next(
+                            (d for d in (f.decoder_for(enc, schema) for f in factories) if d is not None), None)
+                        if decoders[channel.id] is None and not factories:
+                            raise FormatError(f"{fp}: {enc} messages need an MCAP decoder: pip install 'kinema[mcap]'")
                     dec = decoders[channel.id]
                     if dec is None:
                         continue  # encoding this reader does not handle
@@ -276,7 +279,7 @@ def _mcap_episodes(path: Path) -> tuple[list[RawEpisode], float | None]:
             if nm and len(nm) == len(v):
                 names.setdefault(topic, nm)
         if not series:
-            raise FormatError(f"{fp}: no numeric vector messages found (JSON or ROS 2 topics expected)")
+            raise FormatError(f"{fp}: no numeric vector messages found (JSON, ROS 1, ROS 2 or protobuf topics expected)")
         st_topic, act_topic = _pick_topics(schemas)
         if act_topic is None:
             raise FormatError(f"{fp}: no action/command topic found (topics: {sorted(series)})")
