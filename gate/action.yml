@@ -39,11 +39,18 @@ inputs:
     required: false
     default: ""
 
+  extras:
+    description: >-
+      Optional kinema extras to install, for example "formats" (HDF5 and MCAP
+      readers). "auto" installs "formats" only when the dataset path holds
+      .hdf5/.h5/.hdf/.mcap files; "none" installs none.
+    required: false
+    default: auto
   clips:
     description: >-
       "true" to cut short evidence clips of flagged episodes (local datasets
       with video; installs ffmpeg when the runner lacks it) and upload
-      them as the workflow artifact kinema-gate-clips.
+      them as a workflow artifact named kinema-gate-clips-<job>-<id> (see the artifact-name output).
     required: false
     default: "false"
   pr-comment:
@@ -65,6 +72,9 @@ outputs:
   score:
     description: Current health score.
     value: ${{ steps.gate.outputs.score }}
+  artifact-name:
+    description: Name of the uploaded evidence-clips artifact (empty when no clips were cut).
+    value: ${{ steps.gate.outputs.artifact }}
 
 runs:
   using: composite
@@ -75,14 +85,27 @@ runs:
       # pinned to, so engine and gate logic can never drift apart.
       env:
         SRC: ${{ github.action_path }}/..
+        DATASET: ${{ inputs.dataset }}
+        EXTRAS: ${{ inputs.extras }}
       run: |
-        # Several gate steps in one job share a single install of the same ref.
-        key=$(printf '%s' "$(cd "$SRC" && pwd -P)" | cksum | cut -d' ' -f1)
+        extras="$EXTRAS"
+        if [ "$extras" = "auto" ]; then
+          extras=""
+          if [ -e "$DATASET" ] && find "$DATASET" -type f \( -iname '*.hdf5' -o -iname '*.h5' -o -iname '*.hdf' -o -iname '*.mcap' \) 2>/dev/null | head -n1 | grep -q .; then
+            extras="formats"
+          fi
+        elif [ "$extras" = "none" ]; then
+          extras=""
+        fi
+        # Several gate steps in one job share a single install of the same ref and extras.
+        key=$(printf '%s|%s' "$(cd "$SRC" && pwd -P)" "$extras" | cksum | cut -d' ' -f1)
         marker="${RUNNER_TEMP:-/tmp}/.kinema-installed-$key"
         if [ -f "$marker" ] && python3 -c "import kinema" 2>/dev/null; then
           echo "kinema already installed from this ref; skipping."
         else
-          python3 -m pip install --quiet --disable-pip-version-check "$SRC"
+          target="$SRC"
+          if [ -n "$extras" ]; then target="$SRC[$extras]"; fi
+          python3 -m pip install --quiet --disable-pip-version-check "$target"
           touch "$marker"
         fi
 
@@ -106,6 +129,7 @@ runs:
         FAIL_ON_NEW_WARN: ${{ inputs.fail-on-new-warn }}
         POLICY: ${{ inputs.policy }}
         CLIPS: ${{ inputs.clips }}
+        MATRIX_INDEX: ${{ strategy.job-index }}
       run: |
         args=(gate "$DATASET" --max-episodes "$MAX_EPISODES"
               --score-tolerance "$SCORE_TOLERANCE"
@@ -130,15 +154,19 @@ runs:
         score=$(python3 -c "import json;print(json.load(open('gate_result.json'))['score'])" 2>/dev/null || echo unknown)
         # A run that only recorded a baseline is a pass for the PR.
         [ "$passed" = "None" ] && passed=true
+        # unique per job, matrix leg and dataset, so repeated use never collides
+        if ls gate_clips/*.mp4 >/dev/null 2>&1; then
+          echo "artifact=kinema-gate-clips-${GITHUB_JOB}-${MATRIX_INDEX:-0}-$(printf '%s' "$DATASET" | cksum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        fi
         echo "passed=$passed" >> "$GITHUB_OUTPUT"
         echo "score=$score" >> "$GITHUB_OUTPUT"
         exit "$code"
 
     - name: Upload evidence clips
-      if: ${{ always() && inputs.clips == 'true' && hashFiles('gate_clips/*.mp4') != '' }}
+      if: ${{ always() && inputs.clips == 'true' && steps.gate.outputs.artifact != '' }}
       uses: actions/upload-artifact@v4
       with:
-        name: kinema-gate-clips
+        name: ${{ steps.gate.outputs.artifact }}
         path: gate_clips/*.mp4
         retention-days: 14
 
@@ -152,6 +180,7 @@ runs:
         PR: ${{ github.event.pull_request.number }}
         RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         CLIPS: ${{ inputs.clips }}
+        ARTIFACT: ${{ steps.gate.outputs.artifact }}
       run: |
         marker='<!-- kinema-gate -->'
         {
@@ -159,10 +188,10 @@ runs:
           cat gate_summary.md
           if [ "$CLIPS" = "true" ] && ls gate_clips/*.mp4 >/dev/null 2>&1; then
             echo
-            echo "Evidence clips are attached to the [workflow run]($RUN_URL) as the \`kinema-gate-clips\` artifact."
+            echo "Evidence clips are attached to the [workflow run]($RUN_URL) as the \`$ARTIFACT\` artifact."
           fi
         } > gate_comment.md
-        id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)
+        id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n1)
         if [ -n "$id" ]; then
           gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@gate_comment.md >/dev/null
         else
