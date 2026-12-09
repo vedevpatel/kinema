@@ -72,3 +72,49 @@ jobs:
         run: |
           ls -la gate_clips
           test -n "$(ls gate_clips/*.mp4)"
+      # The action installs the HDF5 and MCAP readers itself (extras: auto).
+      # The files are written from a throwaway venv so this job's own Python
+      # stays free of h5py and mcap and the auto-install is what gets tested.
+      - name: Write tiny HDF5 and MCAP datasets
+        run: |
+          python -m venv "$RUNNER_TEMP/gen"
+          "$RUNNER_TEMP/gen/bin/pip" install --quiet h5py numpy mcap
+          "$RUNNER_TEMP/gen/bin/python" - <<'PY'
+          import json, os
+          import h5py, numpy as np
+          from mcap.writer import Writer
+          root = os.environ["RUNNER_TEMP"]
+          rng = np.random.default_rng(0)
+          t = np.linspace(0, 6, 60)
+          def traj():
+              return np.stack([np.sin(t + rng.uniform(0, 6)) for _ in range(3)], axis=1)
+          os.makedirs(root + "/h5", exist_ok=True)
+          with h5py.File(root + "/h5/demo.hdf5", "w") as f:
+              for i in range(4):
+                  q = traj()
+                  f[f"data/demo_{i}/actions"] = q + 0.01
+                  f[f"data/demo_{i}/obs/robot0_joint_pos"] = q
+          os.makedirs(root + "/mc", exist_ok=True)
+          for i in range(4):
+              q = traj()
+              with open(root + f"/mc/ep{i}.mcap", "wb") as fh:
+                  w = Writer(fh); w.start()
+                  s = w.register_schema(name="sensor_msgs/msg/JointState", encoding="jsonschema", data=b"{}")
+                  st = w.register_channel(topic="/joint_states", message_encoding="json", schema_id=s)
+                  ac = w.register_channel(topic="/arm/command", message_encoding="json", schema_id=s)
+                  for k in range(60):
+                      ts = 10**12 + int(k * 0.05 * 1e9)
+                      w.add_message(st, log_time=ts, publish_time=ts, data=json.dumps({"position": q[k].tolist()}).encode())
+                      w.add_message(ac, log_time=ts, publish_time=ts, data=json.dumps({"position": (q[k] + 0.01).tolist()}).encode())
+                  w.finish()
+          PY
+      - name: Gate an HDF5 dataset
+        uses: ./gate
+        with:
+          dataset: ${{ runner.temp }}/h5
+          baseline: ${{ runner.temp }}/h5-baseline.json
+      - name: Gate an MCAP dataset
+        uses: ./gate
+        with:
+          dataset: ${{ runner.temp }}/mc
+          baseline: ${{ runner.temp }}/mc-baseline.json
