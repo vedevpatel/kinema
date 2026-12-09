@@ -34,6 +34,7 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -286,7 +287,7 @@ def _decode_all(fp: Path):
             factories.append(__import__(mod, fromlist=["DecoderFactory"]).DecoderFactory())
         except ImportError:
             continue
-    decoders: dict[int, object] = {}
+    decoders: dict[int, Any] = {}
     try:
         with open(fp, "rb") as fh:
             reader = make_reader(fh)
@@ -369,7 +370,7 @@ def _mcap_episodes(path: Path, max_episodes: int | None = None) -> tuple[list[Ra
         names: dict[str, list | None] = {}
         for topic, schema, t, v, nm in _decode_all(fp):
             if nm and len(nm) == len(v):
-                first = names.setdefault(topic, nm)
+                first = names.setdefault(topic, nm) or nm
                 if nm != first:
                     if sorted(nm) != sorted(first):
                         raise FormatError(f"{fp}: joint names on {topic} change mid-recording")
@@ -432,9 +433,10 @@ def write_lerobot(episodes: list[RawEpisode], root: Path, fps: float, source_for
 
     da = episodes[0].action.shape[1]
     has_state = all(e.state is not None for e in episodes)
-    ds = episodes[0].state.shape[1] if has_state else 0
+    states = [e.state for e in episodes if e.state is not None] if has_state else []
+    ds = states[0].shape[1] if states else 0
     for e in episodes:
-        if e.action.shape[1] != da or (has_state and e.state.shape[1] != ds):
+        if e.action.shape[1] != da or (e.state is not None and e.state.shape[1] != ds):
             raise FormatError(f"{e.name}: dimensions differ from the first episode (action {e.action.shape[1]} vs {da})")
     (root / "meta" / "episodes" / "chunk-000").mkdir(parents=True, exist_ok=True)
     (root / "data" / "chunk-000").mkdir(parents=True, exist_ok=True)
@@ -445,7 +447,7 @@ def write_lerobot(episodes: list[RawEpisode], root: Path, fps: float, source_for
     ts_col = np.concatenate([np.asarray(e.timestamps[:n], dtype=np.float64) for e, n in zip(episodes, lens)])
     ti_col = np.zeros(len(ep_col), dtype=np.int64)
     action_all = np.concatenate([e.action for e in episodes])
-    state_all = np.concatenate([e.state for e in episodes]) if has_state else None
+    state_all = np.concatenate(states) if has_state else None
 
     def _list_col(a: np.ndarray):
         # (N, d) -> list<double> without a per-row Python list
@@ -461,6 +463,7 @@ def write_lerobot(episodes: list[RawEpisode], root: Path, fps: float, source_for
         "action": _list_col(action_all),
     }
     if has_state:
+        assert state_all is not None
         cols["observation.state"] = _list_col(state_all)
     pq.write_table(pa.table(cols), root / "data" / "chunk-000" / "file-000.parquet")
 
