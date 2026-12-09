@@ -42,7 +42,7 @@ inputs:
   clips:
     description: >-
       "true" to cut short evidence clips of flagged episodes (local datasets
-      with video; needs ffmpeg, present on GitHub-hosted runners) and upload
+      with video; installs ffmpeg when the runner lacks it) and upload
       them as the workflow artifact kinema-gate-clips.
     required: false
     default: "false"
@@ -74,6 +74,14 @@ runs:
       # The action installs the engine from the exact ref the action was
       # pinned to, so engine and gate logic can never drift apart.
       run: python3 -m pip install --quiet "${{ github.action_path }}/.."
+
+    - name: Install ffmpeg for evidence clips
+      if: ${{ inputs.clips == 'true' }}
+      shell: bash
+      run: |
+        if ! command -v ffmpeg >/dev/null 2>&1; then
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+        fi
 
     - name: Run kinema gate
       id: gate
