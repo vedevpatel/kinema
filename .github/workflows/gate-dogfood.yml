@@ -1,8 +1,9 @@
 name: gate dogfood
 
-# Runs the kinema gate action against a synthetic dataset on every pull
-# request, so the action is exercised by the repo that ships it. A planted
-# defect run must FAIL the gate (proves it can fail); the clean run must pass.
+# Runs the kinema gate action against synthetic datasets on every pull
+# request and on pushes to formats-ci, so the action is exercised by the repo
+# that ships it. The clean run must pass, a planted-defect run must FAIL the
+# gate, and a defect on a dataset with video must produce an evidence clip.
 on:
   push:
     branches: [formats-ci]
@@ -25,6 +26,15 @@ jobs:
           python -m pip install --quiet .
           kinema synth "$RUNNER_TEMP/clean" --episodes 24
           kinema synth "$RUNNER_TEMP/bad" --episodes 24 --defects calibration-drift,stats-drift
+          python - <<'PY'
+          import os
+          from kinema.fixtures.synth import make_dataset
+          make_dataset(os.environ["RUNNER_TEMP"] + "/video", episodes=10, defects=["stuck-actuator"],
+                       cameras=["observation.images.top"])
+          PY
+          for f in "$RUNNER_TEMP"/video/videos/*/*/*.mp4; do
+            ffmpeg -v error -y -f lavfi -i testsrc=duration=40:size=160x120:rate=10 -pix_fmt yuv420p "$f"
+          done
       - name: Record baseline on the clean dataset
         run: kinema gate "$RUNNER_TEMP/clean" --write-baseline "$RUNNER_TEMP/baseline.json"
       - name: Gate the clean dataset (must pass)
@@ -44,3 +54,13 @@ jobs:
         run: |
           echo "gate did not fail on a dataset with planted defects"
           exit 1
+      - name: Gate a dataset with video (clip expected)
+        uses: ./gate
+        with:
+          dataset: ${{ runner.temp }}/video
+          baseline: ${{ runner.temp }}/video-baseline.json
+          clips: "true"
+      - name: Assert an evidence clip was cut
+        run: |
+          ls -la gate_clips
+          test -n "$(ls gate_clips/*.mp4)"
