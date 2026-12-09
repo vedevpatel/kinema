@@ -39,6 +39,25 @@ inputs:
     required: false
     default: ""
 
+  clips:
+    description: >-
+      "true" to cut short evidence clips of flagged episodes (local datasets
+      with video; needs ffmpeg, present on GitHub-hosted runners) and upload
+      them as the workflow artifact kinema-gate-clips.
+    required: false
+    default: "false"
+  pr-comment:
+    description: >-
+      "true" to post the gate summary as one comment on the pull request,
+      updated in place on every push. The calling workflow needs
+      `permissions: pull-requests: write`.
+    required: false
+    default: "false"
+  github-token:
+    description: Token used for the pull request comment.
+    required: false
+    default: ${{ github.token }}
+
 outputs:
   passed:
     description: '"true" when the gate passed, "false" otherwise.'
@@ -66,12 +85,14 @@ runs:
         SCORE_TOLERANCE: ${{ inputs.score-tolerance }}
         FAIL_ON_NEW_WARN: ${{ inputs.fail-on-new-warn }}
         POLICY: ${{ inputs.policy }}
+        CLIPS: ${{ inputs.clips }}
       run: |
         args=(gate "$DATASET" --max-episodes "$MAX_EPISODES"
               --score-tolerance "$SCORE_TOLERANCE"
               --markdown gate_summary.md --json gate_result.json)
         if [ -n "$POLICY" ]; then args+=(--policy "$POLICY"); fi
         if [ "$FAIL_ON_NEW_WARN" = "true" ]; then args+=(--fail-on-new-warn); fi
+        if [ "$CLIPS" = "true" ]; then args+=(--clips-dir gate_clips); fi
         if [ -f "$BASELINE" ]; then
           args+=(--baseline "$BASELINE")
         else
@@ -92,3 +113,38 @@ runs:
         echo "passed=$passed" >> "$GITHUB_OUTPUT"
         echo "score=$score" >> "$GITHUB_OUTPUT"
         exit "$code"
+
+    - name: Upload evidence clips
+      if: ${{ always() && inputs.clips == 'true' && hashFiles('gate_clips/*.mp4') != '' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: kinema-gate-clips
+        path: gate_clips/*.mp4
+        retention-days: 14
+
+    - name: Comment on the pull request
+      if: ${{ always() && inputs.pr-comment == 'true' && github.event_name == 'pull_request' && hashFiles('gate_summary.md') != '' }}
+      shell: bash
+      continue-on-error: true  # forked PRs get a read-only token: the gate result still stands
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        CLIPS: ${{ inputs.clips }}
+      run: |
+        marker='<!-- kinema-gate -->'
+        {
+          echo "$marker"
+          cat gate_summary.md
+          if [ "$CLIPS" = "true" ] && ls gate_clips/*.mp4 >/dev/null 2>&1; then
+            echo
+            echo "Evidence clips are attached to the [workflow run]($RUN_URL) as the \`kinema-gate-clips\` artifact."
+          fi
+        } > gate_comment.md
+        id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@gate_comment.md >/dev/null
+        else
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@gate_comment.md >/dev/null
+        fi

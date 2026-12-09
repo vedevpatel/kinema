@@ -73,6 +73,8 @@ changes standards. Re-record the baseline when you deliberately bump the ref.
 | `baseline` | `.kinema-gate-baseline.json` | committed baseline to compare against |
 | `max-episodes` | `50` | deterministic sample size |
 | `score-tolerance` | `0` | allowed score drop |
+| `clips` | `false` | cut short evidence clips of flagged episodes (local datasets with video) and upload them as the `kinema-gate-clips` artifact |
+| `pr-comment` | `false` | post the gate summary as one pull request comment, updated in place (workflow needs `permissions: pull-requests: write`) |
 | `fail-on-new-warn` | `false` | also fail on new WARNs / severity regressions |
 | `policy` | | target policy for policy-specific checks |
 
