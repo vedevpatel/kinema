@@ -468,7 +468,9 @@ def write_lerobot(episodes: list[RawEpisode], root: Path, fps: float, source_for
     pq.write_table(pa.table(cols), root / "data" / "chunk-000" / "file-000.parquet")
 
     ep_arr = ep_col
-    feats = [("action", action_all)] + ([("observation.state", state_all)] if has_state else [])
+    feats: list[tuple[str, np.ndarray]] = [("action", action_all)]
+    if state_all is not None:
+        feats.append(("observation.state", state_all))
     stat_cols: dict[str, list] = {}
     for i in range(len(episodes)):
         sel = ep_arr == i
