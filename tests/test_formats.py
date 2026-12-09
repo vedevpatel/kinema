@@ -157,3 +157,29 @@ def test_mcap_ros2_joint_state(tmp_path):
         w.finish()
     ctx = load_dataset(str(path))
     assert ctx.total_episodes == 1 and ctx.state.shape == (50, 3)
+
+
+def test_mcap_leader_follower_topics_and_names(tmp_path):
+    """Teleop rigs publish the follower on /joint_states and the leader arm on
+    /leader/joint_states: the leader is the action. Bulky image topics are skipped."""
+    rng = np.random.default_rng(4)
+    state = _traj(rng, 60, 4)
+    with open(tmp_path / "t.mcap", "wb") as fh:
+        w = mcap_writer.Writer(fh)
+        w.start()
+        js = w.register_schema(name="sensor_msgs/msg/JointState", encoding="jsonschema", data=b"{}")
+        im = w.register_schema(name="sensor_msgs/msg/CompressedImage", encoding="jsonschema", data=b"{}")
+        f = w.register_channel(topic="/joint_states", message_encoding="json", schema_id=js)
+        lead = w.register_channel(topic="/leader/joint_states", message_encoding="json", schema_id=js)
+        cam = w.register_channel(topic="/camera/image/compressed", message_encoding="json", schema_id=im)
+        for i in range(60):
+            t = int(i * 0.01 * 1e9)
+            names = ["j1", "j2", "j3", "j4"]
+            w.add_message(f, log_time=t, publish_time=t, data=json.dumps({"name": names, "position": state[i].tolist()}).encode())
+            w.add_message(lead, log_time=t, publish_time=t, data=json.dumps({"name": names, "position": (state[i] + 0.02).tolist()}).encode())
+            w.add_message(cam, log_time=t, publish_time=t, data=json.dumps({"data": [1, 2, 3]}).encode())
+        w.finish()
+    ctx = load_dataset(str(tmp_path / "t.mcap"))
+    assert ctx.state.shape == (60, 4) and ctx.action.shape == (60, 4)
+    assert np.allclose(ctx.action - ctx.state, 0.02)
+    assert ctx.state_names == ["j1", "j2", "j3", "j4"]

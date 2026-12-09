@@ -49,6 +49,8 @@ class RawEpisode:
     action: np.ndarray  # (T, da) float
     timestamps: np.ndarray  # (T,) seconds from episode start
     name: str = ""
+    state_names: list | None = None
+    action_names: list | None = None
 
 
 # --- detection -----------------------------------------------------------
@@ -170,7 +172,8 @@ def _hdf5_episodes(path: Path) -> tuple[list[RawEpisode], float | None]:
 
 # --- MCAP ----------------------------------------------------------------
 
-_ACTION_HINT = re.compile(r"action|command|cmd", re.I)
+_ACTION_HINT = re.compile(r"action|command|cmd|leader|teleop|target|goal", re.I)
+_SKIP_SCHEMA = re.compile(r"Image|PointCloud|LaserScan|CameraInfo|TFMessage|Tf|Odometry|Imu|Compressed|Video", re.I)
 _STATE_HINT = re.compile(r"state|joint|qpos|position", re.I)
 
 
@@ -205,8 +208,19 @@ def _vector(msg) -> np.ndarray | None:
     return None
 
 
+def _names(msg) -> list[str] | None:
+    n = msg.get("name") if isinstance(msg, dict) else getattr(msg, "name", None)
+    if n is None or isinstance(n, (str, bytes)):
+        return None
+    try:
+        n = [str(x) for x in n]
+    except TypeError:
+        return None
+    return n or None
+
+
 def _decode_all(fp: Path):
-    """Yield (topic, schema_name, log_time_ns, vector) for every vector message."""
+    """Yield (topic, schema_name, log_time_ns, vector, joint_names) for every vector message."""
     make_reader = _import_mcap()
     try:
         from mcap_ros2.decoder import DecoderFactory as Ros2Factory
@@ -219,6 +233,8 @@ def _decode_all(fp: Path):
             reader = make_reader(fh)
             for schema, channel, message in reader.iter_messages():
                 enc = channel.message_encoding
+                if schema is not None and _SKIP_SCHEMA.search(schema.name):
+                    continue  # bulky sensor streams: never decoded
                 if enc == "json":
                     decoded = json.loads(message.data)
                 else:
@@ -232,7 +248,7 @@ def _decode_all(fp: Path):
                     decoded = dec(message.data)
                 v = _vector(decoded)
                 if v is not None:
-                    yield channel.topic, (schema.name if schema else ""), message.log_time, v
+                    yield channel.topic, (schema.name if schema else ""), message.log_time, v, _names(decoded)
     except FormatError:
         raise
     except Exception as e:  # noqa: BLE001 - corrupt file or undecodable message
@@ -241,10 +257,10 @@ def _decode_all(fp: Path):
 
 def _pick_topics(topics: dict[str, str]) -> tuple[str | None, str | None]:
     action = next((t for t in topics if _ACTION_HINT.search(t)), None)
-    state = next(
-        (t for t, s in topics.items() if t != action and "JointState" in s),
-        None,
-    ) or next((t for t in topics if t != action and _STATE_HINT.search(t)), None)
+    # the follower's own joint state is the state; a leader/teleop topic is the action
+    plain = [t for t, s in topics.items() if t != action and "JointState" in s]
+    state = next((t for t in plain if not _ACTION_HINT.search(t)), None) or (plain[0] if plain else None) \
+        or next((t for t in topics if t != action and _STATE_HINT.search(t)), None)
     return state, action
 
 
@@ -253,9 +269,12 @@ def _mcap_episodes(path: Path) -> tuple[list[RawEpisode], float | None]:
     for fp in _files(path, MCAP_SUFFIXES):
         series: dict[str, list[tuple[int, np.ndarray]]] = {}
         schemas: dict[str, str] = {}
-        for topic, schema, t, v in _decode_all(fp):
+        names: dict[str, list | None] = {}
+        for topic, schema, t, v, nm in _decode_all(fp):
             series.setdefault(topic, []).append((t, v))
             schemas[topic] = schema
+            if nm and len(nm) == len(v):
+                names.setdefault(topic, nm)
         if not series:
             raise FormatError(f"{fp}: no numeric vector messages found (JSON or ROS 2 topics expected)")
         st_topic, act_topic = _pick_topics(schemas)
@@ -274,7 +293,8 @@ def _mcap_episodes(path: Path) -> tuple[list[RawEpisode], float | None]:
         idx = np.clip(np.searchsorted(a_t, base_t, side="right") - 1, 0, len(a_t) - 1)
         action = a_v[idx]
         ts = (base_t - base_t[0]) / 1e9
-        episodes.append(RawEpisode(state, action, ts, fp.name))
+        episodes.append(RawEpisode(state, action, ts, fp.name,
+                                   names.get(st_topic) if st_topic else None, names.get(act_topic)))
     if not episodes:
         raise FormatError(f"no MCAP files found under {path}")
     return episodes, None
@@ -358,14 +378,14 @@ def write_lerobot(episodes: list[RawEpisode], root: Path, fps: float, source_for
                    root / "meta" / "tasks.parquet")
     (root / "meta" / "stats.json").write_text(json.dumps({f: _stats(a) for f, a in feats}))
     features = {
-        "action": {"dtype": "float64", "shape": [da], "names": [f"action_{j}" for j in range(da)]},
+        "action": {"dtype": "float64", "shape": [da], "names": episodes[0].action_names or [f"action_{j}" for j in range(da)]},
         "timestamp": {"dtype": "float64", "shape": [1]},
         "frame_index": {"dtype": "int64", "shape": [1]},
         "episode_index": {"dtype": "int64", "shape": [1]},
         "task_index": {"dtype": "int64", "shape": [1]},
     }
     if has_state:
-        features["observation.state"] = {"dtype": "float64", "shape": [ds], "names": [f"state_{j}" for j in range(ds)]}
+        features["observation.state"] = {"dtype": "float64", "shape": [ds], "names": episodes[0].state_names or [f"state_{j}" for j in range(ds)]}
     (root / "meta" / "info.json").write_text(json.dumps({
         "codebase_version": "v3.0",
         "fps": fps,
