@@ -719,7 +719,19 @@ def _paste(a, ep, src, dst, start, n):
     return a
 
 
-def test_partial_copy_is_flagged(base):
+@pytest.mark.parametrize("spill", [False, True])
+def test_shared_window_index_filters_common_and_single_owner_windows(spill):
+    from kinema.checks.duplicates import _shared_owners
+
+    entries = [(b"\x00a", ep, 3) for ep in range(5)]
+    entries += [(b"\x00b", 9, 21), (b"\x00b", 2, 3), (b"\x00c", 2, 9)]
+    assert list(_shared_owners(entries, spill)) == [{2: 3, 9: 21}]
+
+
+@pytest.mark.parametrize("spill", [False, True])
+def test_partial_copy_is_flagged(base, monkeypatch, spill):
+    if spill:
+        monkeypatch.setattr("kinema.checks.duplicates._WINDOW_INDEX_MAX_BYTES", 0)
     _rewrite_data(base, lambda s, a, ep: (s, _paste(a, ep, 2, 9, 10, 30)))  # same offset, not the opening
     res = run("duplicate-and-leakage", load_dataset(str(base)))
     assert any(f.details.get("kind") == "partial" and f.details["episodes"] == [2, 9] for f in res.findings)
