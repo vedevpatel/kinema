@@ -192,6 +192,7 @@ class DuplicateCheck(Check):
         partial_found: list[Finding] = []
         # Count and summarize positions instead of retaining every match.
         shared: dict[tuple[int, int], tuple[int, bool, int, bool]] = {}
+        partial_complete = True
         try:
             for owners in _shared_owners(entries(), spill):
                 o = sorted(owners)
@@ -209,6 +210,7 @@ class DuplicateCheck(Check):
             # Discard incomplete window counts, not the independent exact
             # and near-duplicate findings or their split-leakage evidence.
             shared.clear()
+            partial_complete = False
             res.findings.append(Finding(
                 self.id, Severity.FAIL,
                 "partial-copy and related leakage scan incomplete: temporary SQLite index "
@@ -273,13 +275,15 @@ class DuplicateCheck(Check):
         if len(eps) > 1 and live.any():
             scan_eps = eps
             if len(eps) > _NEAR_EXACT_MAX:
+                coverage = ("exact and partial-copy scans were not sampled" if partial_complete
+                            else "the exact scan was not sampled; partial-copy scan incomplete")
                 take = np.unique(np.round(np.linspace(0, len(eps) - 1, _NEAR_EXACT_MAX)).astype(int))
                 scan_eps = [eps[p] for p in take]
                 res.findings.append(Finding(
                     self.id, Severity.INFO,
                     f"{len(eps)} episodes: near-duplicate scan ran on an evenly-spaced sample "
                     f"of {len(scan_eps)} (exact up to {_NEAR_EXACT_MAX}); "
-                    "exact and partial-copy scans covered every episode",
+                    f"{coverage}",
                 ))
             mu = np.nanmean(action, axis=0)[live]
             sd = std[live]
@@ -330,7 +334,7 @@ class DuplicateCheck(Check):
         else:
             n_partial = sum(len(f.details.get("pairs", [None])) for f in res.findings
                             if f.details.get("kind") == "partial")
-            partial_summary = ("partial-copy scan incomplete" if "partial-scan-incomplete" in kinds
+            partial_summary = ("partial-copy scan incomplete" if not partial_complete
                                else f"{n_partial} pair(s) sharing motion")
             res.summary = (
                 f"{kinds.count('exact')} exact group(s), {partial_summary}, "

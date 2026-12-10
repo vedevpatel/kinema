@@ -737,7 +737,10 @@ def test_partial_copy_is_flagged(base, monkeypatch, spill):
     assert any(f.details.get("kind") == "partial" and f.details["episodes"] == [2, 9] for f in res.findings)
 
 
-def test_sqlite_full_fails_cli_without_losing_independent_findings(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("sample_near", [False, True])
+def test_sqlite_full_fails_cli_without_losing_independent_findings(
+    tmp_path, monkeypatch, capsys, sample_near
+):
     import sqlite3
 
     from kinema.checks import duplicates
@@ -758,6 +761,10 @@ def test_sqlite_full_fails_cli_without_losing_independent_findings(tmp_path, mon
     result_dir.mkdir()
     normal = result_dir / "normal.json"
     failed = result_dir / "failed.json"
+    monkeypatch.setattr(duplicates, "_WINDOW_INDEX_MAX_BYTES", 0)
+    if sample_near:
+        # The evenly spaced 23-of-24 sample still includes episodes 3 and 21.
+        monkeypatch.setattr(duplicates, "_NEAR_EXACT_MAX", 23)
     main(["check", str(root), "--json", str(normal)])
     capsys.readouterr()
 
@@ -766,7 +773,6 @@ def test_sqlite_full_fails_cli_without_losing_independent_findings(tmp_path, mon
             raise sqlite3.OperationalError("database or disk is full")
 
     connect = sqlite3.connect
-    monkeypatch.setattr(duplicates, "_WINDOW_INDEX_MAX_BYTES", 0)
     monkeypatch.setattr(duplicates.sqlite3, "connect", lambda name: connect(name, factory=FullDisk))
     assert main(["check", str(root), "--json", str(failed)]) == 1
 
@@ -778,14 +784,22 @@ def test_sqlite_full_fails_cli_without_losing_independent_findings(tmp_path, mon
     result = duplicate_result(failed)
     assert result["verdict"] == "FAIL" and not result["skipped"]
     assert "partial-copy scan incomplete" in result["summary"]
-    kinds = {f["details"]["kind"]: f for f in result["findings"]}
+    kinds = {f["details"].get("kind"): f for f in result["findings"]}
     error = kinds["partial-scan-incomplete"]
     assert "database or disk is full" in error["message"] and "SQLITE_TMPDIR" in error["message"]
     assert kinds["exact"]["details"]["episodes"] == [2, 20]
     assert [2, 20] in kinds["leakage"]["details"]["pairs"]
-    near = [f for f in original["findings"] if f["details"]["kind"] == "near"]
+    near = [f for f in original["findings"] if f["details"].get("kind") == "near"]
     assert any(f["details"]["episodes"] == [3, 21] for f in near)
-    assert [f for f in result["findings"] if f["details"]["kind"] == "near"] == near
+    assert [f for f in result["findings"] if f["details"].get("kind") == "near"] == near
+    if sample_near:
+        def sampling_note(check):
+            return next(f["message"] for f in check["findings"]
+                        if "evenly-spaced sample of 23" in f["message"])
+
+        assert "exact and partial-copy scans were not sampled" in sampling_note(original)
+        assert "partial-copy scan incomplete" in sampling_note(result)
+        assert "exact and partial-copy scans" not in sampling_note(result)
 
 
 def test_shared_rest_pose_is_not_a_partial_copy(base):

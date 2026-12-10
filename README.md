@@ -216,7 +216,10 @@ overhead. For 3.1 million frames with 14 action dimensions, the raw window keys
 alone can total 2.8 GB before SQLite overhead. On Unix, set `SQLITE_TMPDIR` (or
 `TMPDIR` if `SQLITE_TMPDIR` is unset) to a writable local disk with space. If the
 index fails, `kinema check` exits nonzero and still reports the exact and
-near-duplicate findings it could compute.
+near-duplicate findings it could compute. Standard SQLite unlinks its temporary
+files on Unix and opens them delete-on-close on Windows. A custom SQLite build
+with [`SQLITE_TEMP_STORE=3`](https://www.sqlite.org/pragma.html#pragma_temp_store)
+can keep the index in memory despite Kinema requesting disk storage.
 
 ## The leaderboard
 
