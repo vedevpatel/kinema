@@ -108,6 +108,9 @@ def test_spilled_load_matches_in_memory(tmp_path, monkeypatch):
     from kinema.dataset import load_dataset
     from kinema.fixtures.synth import make_dataset
 
+    # Exercise multiple flush and release calls, including batches whose
+    # boundaries aren't aligned to a mapped page.
+    monkeypatch.setattr("kinema.dataset._READ_BATCH_ROWS", 173)
     root = make_dataset(tmp_path / "ds", episodes=12,
                         defects=["idle-segments", "timestamp-grid", "calibration-drift"])
     monkeypatch.setenv("KINEMA_FRAME_BUDGET_BYTES", "0")  # never spill
