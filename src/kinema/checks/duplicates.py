@@ -20,11 +20,9 @@ from __future__ import annotations
 
 import hashlib
 import sqlite3
-import tempfile
 from collections.abc import Iterable, Iterator
 from contextlib import closing
 from itertools import groupby, islice
-from pathlib import Path
 
 import numpy as np
 
@@ -103,10 +101,12 @@ def _shared_owners(entries: Iterable[_WindowEntry], spill: bool) -> Iterator[dic
                 yield owners
         return
 
-    with tempfile.TemporaryDirectory(prefix="kinema-windows-") as directory, closing(
-        sqlite3.connect(Path(directory) / "windows.sqlite")
-    ) as db:
+    # An empty name asks SQLite for a private temporary database. On Unix
+    # SQLite unlinks its scratch files once opened, so even SIGKILL releases
+    # them. No persistent state needs a rollback journal.
+    with closing(sqlite3.connect("")) as db:
         db.execute("PRAGMA temp_store=FILE")
+        db.execute("PRAGMA journal_mode=OFF")
         db.execute("CREATE TABLE windows (win BLOB, ep INTEGER, start INTEGER)")
         with db:
             db.executemany("INSERT INTO windows VALUES (?, ?, ?)", entries)
@@ -192,15 +192,30 @@ class DuplicateCheck(Check):
         partial_found: list[Finding] = []
         # Count and summarize positions instead of retaining every match.
         shared: dict[tuple[int, int], tuple[int, bool, int, bool]] = {}
-        for owners in _shared_owners(entries(), spill):
-            o = sorted(owners)
-            for i in range(len(o)):
-                for k in range(i + 1, len(o)):
-                    pair = (o[i], o[k])
-                    p1, p2 = owners[o[i]], owners[o[k]]
-                    count, aligned, first, exclusive = shared.get(pair, (0, True, p1, True))
-                    shared[pair] = (count + 1, aligned and p1 == p2,
-                                    min(first, p1), exclusive and len(owners) == 2)
+        try:
+            for owners in _shared_owners(entries(), spill):
+                o = sorted(owners)
+                for i in range(len(o)):
+                    for k in range(i + 1, len(o)):
+                        pair = (o[i], o[k])
+                        p1, p2 = owners[o[i]], owners[o[k]]
+                        count, aligned, first, exclusive = shared.get(pair, (0, True, p1, True))
+                        shared[pair] = (count + 1, aligned and p1 == p2,
+                                        min(first, p1), exclusive and len(owners) == 2)
+        except (sqlite3.Error, OSError) as exc:
+            if not spill:
+                raise
+            # The index may have failed partway through the sorted scan.
+            # Discard incomplete window counts, not the independent exact
+            # and near-duplicate findings or their split-leakage evidence.
+            shared.clear()
+            res.findings.append(Finding(
+                self.id, Severity.FAIL,
+                "partial-copy and related leakage scan incomplete: temporary SQLite index "
+                f"failed ({exc}). Check free space and write access to SQLite's temp directory "
+                "(SQLITE_TMPDIR or TMPDIR on Unix), then rerun the audit.",
+                details={"kind": "partial-scan-incomplete"},
+            ))
         for (e1, e2), (n, aligned, first, exclusive) in sorted(shared.items()):
             smaller = max(1, min(n_windows.get(e1, 0), n_windows.get(e2, 0)))
             share = n / smaller
@@ -315,8 +330,10 @@ class DuplicateCheck(Check):
         else:
             n_partial = sum(len(f.details.get("pairs", [None])) for f in res.findings
                             if f.details.get("kind") == "partial")
+            partial_summary = ("partial-copy scan incomplete" if "partial-scan-incomplete" in kinds
+                               else f"{n_partial} pair(s) sharing motion")
             res.summary = (
-                f"{kinds.count('exact')} exact group(s), {n_partial} pair(s) sharing motion, "
+                f"{kinds.count('exact')} exact group(s), {partial_summary}, "
                 f"{kinds.count('near')} near-duplicate pair(s)"
                 + ("; LEAKAGE across splits" if "leakage" in kinds else "")
             )

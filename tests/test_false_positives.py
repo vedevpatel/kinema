@@ -737,6 +737,57 @@ def test_partial_copy_is_flagged(base, monkeypatch, spill):
     assert any(f.details.get("kind") == "partial" and f.details["episodes"] == [2, 9] for f in res.findings)
 
 
+def test_sqlite_full_fails_cli_without_losing_independent_findings(tmp_path, monkeypatch, capsys):
+    import sqlite3
+
+    from kinema.checks import duplicates
+    from kinema.cli import main
+
+    def add_duplicates(s, a, ep):
+        actions = _paste(a, ep, 2, 20, 0, 10**5)
+        actions[ep == 21] = actions[ep == 3] + 1e-6
+        return s, actions
+
+    root = make_dataset(tmp_path / "ds", episodes=24)
+    _rewrite_data(root, add_duplicates)
+    path = root / "meta" / "info.json"
+    info = json.loads(path.read_text())
+    info["splits"] = {"train": "0:18", "val": "18:24"}
+    path.write_text(json.dumps(info))
+    result_dir = tmp_path / "reports"
+    result_dir.mkdir()
+    normal = result_dir / "normal.json"
+    failed = result_dir / "failed.json"
+    main(["check", str(root), "--json", str(normal)])
+    capsys.readouterr()
+
+    class FullDisk(sqlite3.Connection):
+        def executemany(self, *args, **kwargs):
+            raise sqlite3.OperationalError("database or disk is full")
+
+    connect = sqlite3.connect
+    monkeypatch.setattr(duplicates, "_WINDOW_INDEX_MAX_BYTES", 0)
+    monkeypatch.setattr(duplicates.sqlite3, "connect", lambda name: connect(name, factory=FullDisk))
+    assert main(["check", str(root), "--json", str(failed)]) == 1
+
+    def duplicate_result(path):
+        return next(c for c in json.loads(path.read_text())["checks"]
+                    if c["id"] == "duplicate-and-leakage")
+
+    original = duplicate_result(normal)
+    result = duplicate_result(failed)
+    assert result["verdict"] == "FAIL" and not result["skipped"]
+    assert "partial-copy scan incomplete" in result["summary"]
+    kinds = {f["details"]["kind"]: f for f in result["findings"]}
+    error = kinds["partial-scan-incomplete"]
+    assert "database or disk is full" in error["message"] and "SQLITE_TMPDIR" in error["message"]
+    assert kinds["exact"]["details"]["episodes"] == [2, 20]
+    assert [2, 20] in kinds["leakage"]["details"]["pairs"]
+    near = [f for f in original["findings"] if f["details"]["kind"] == "near"]
+    assert any(f["details"]["episodes"] == [3, 21] for f in near)
+    assert [f for f in result["findings"] if f["details"]["kind"] == "near"] == near
+
+
 def test_shared_rest_pose_is_not_a_partial_copy(base):
     # episodes that sit in the same home pose share identical frames - not a copy
     def home(s, a, ep):
