@@ -201,9 +201,25 @@ kinema check ./my-dataset --config tuning.json
 Unknown keys and non-numeric values are rejected, so a typo fails loudly instead
 of silently tuning nothing. `kinema check --help` lists the rest of the flags.
 
-Resident frame memory is capped separately: `KINEMA_FRAME_BUDGET_BYTES` (default
-1 GiB). Above it the frame arrays are memory-mapped to disk instead of held in
-RAM, so a full load of a DROID-sized dataset cannot OOM a smaller machine.
+`KINEMA_FRAME_BUDGET_BYTES` (default 1 GiB) controls when the loader stores
+frame arrays in disk-backed memory maps. It is not a cap on total audit memory.
+Allow scratch space for the arrays, roughly `8 × frames × (state width + action
+width + 4)` bytes, plus any reward and done columns. Python uses `TMPDIR` for
+this scratch on Unix.
+
+Large duplicate scans also use a temporary SQLite database and an on-disk sort.
+As a planning estimate, budget several times `frames × (8 × action width × 8
++ 64)` bytes of free space for this step, in addition to the frame maps. The
+estimate assumes float64 actions and one 8-frame window per frame. Actual disk
+use depends on how many windows contain motion and on SQLite's storage and sort
+overhead. For 3.1 million frames with 14 action dimensions, the raw window keys
+alone can total 2.8 GB before SQLite overhead. On Unix, set `SQLITE_TMPDIR` (or
+`TMPDIR` if `SQLITE_TMPDIR` is unset) to a writable local disk with space. If the
+index fails, `kinema check` exits nonzero and still reports the exact and
+near-duplicate findings it could compute. Standard SQLite unlinks its temporary
+files on Unix and opens them delete-on-close on Windows. A custom SQLite build
+with [`SQLITE_TEMP_STORE=3`](https://www.sqlite.org/pragma.html#pragma_temp_store)
+can keep the index in memory despite Kinema requesting disk storage.
 
 ## The leaderboard
 

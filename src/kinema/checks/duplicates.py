@@ -19,6 +19,10 @@ leave behind.
 from __future__ import annotations
 
 import hashlib
+import sqlite3
+from collections.abc import Iterable, Iterator
+from contextlib import closing
+from itertools import groupby, islice
 
 import numpy as np
 
@@ -28,6 +32,7 @@ _WINDOW = 8
 _NEAR_GRID = 32
 _NEAR_EXACT_MAX = 100_000  # above this the near-dup scan runs on an even sample
 _NEAR_BLOCK_BYTES = 64 << 20  # distance-matrix budget per block
+_WINDOW_INDEX_MAX_BYTES = 64 << 20  # spill before raw keys alone would exceed this
 _COMMON_WINDOW_EPISODES = 4  # a window in more episodes than this is a shared motion, not a copy
 
 
@@ -77,6 +82,42 @@ def _windows(a: np.ndarray, eps: np.ndarray) -> dict[bytes, int]:
     return out
 
 
+_WindowEntry = tuple[bytes, int, int]  # raw window, episode, start frame
+
+
+def _shared_owners(entries: Iterable[_WindowEntry], spill: bool) -> Iterator[dict[int, int]]:
+    """Yield owners of windows seen in two to four episodes, with exact keys.
+
+    Small audits use a dict. On large audits, SQLite sorts the raw keys on
+    disk so neither the windows nor their owner dictionaries accumulate in
+    RAM. Both paths receive only windows unique within their own episode.
+    """
+    if not spill:
+        owner: dict[bytes, dict[int, int]] = {}
+        for win, ep, start in entries:
+            owner.setdefault(win, {})[ep] = start
+        for owners in owner.values():
+            if 2 <= len(owners) <= _COMMON_WINDOW_EPISODES:
+                yield owners
+        return
+
+    # An empty name asks SQLite for a private temporary database. On Unix
+    # SQLite unlinks its scratch files once opened, so even SIGKILL releases
+    # them. No persistent state needs a rollback journal.
+    with closing(sqlite3.connect("")) as db:
+        db.execute("PRAGMA temp_store=FILE")
+        db.execute("PRAGMA journal_mode=OFF")
+        db.execute("CREATE TABLE windows (win BLOB, ep INTEGER, start INTEGER)")
+        with db:
+            db.executemany("INSERT INTO windows VALUES (?, ?, ?)", entries)
+        for _, group in groupby(db.execute("SELECT win, ep, start FROM windows ORDER BY win"),
+                                key=lambda row: row[0]):
+            # One extra owner distinguishes a common primitive from a copy.
+            owners = {ep: start for _, ep, start in islice(group, _COMMON_WINDOW_EPISODES + 1)}
+            if 2 <= len(owners) <= _COMMON_WINDOW_EPISODES:
+                yield owners
+
+
 class DuplicateCheck(Check):
     id = "duplicate-and-leakage"
     title = "Duplicate episodes / train-eval leakage"
@@ -99,18 +140,17 @@ class DuplicateCheck(Check):
                 details={"kind": "split-spec", "split": name},
             ))
 
-        trajectories: dict[int, np.ndarray] = {}
-        for ep in ctx.episode_ids():
-            rows = ctx.rows_for(ep)
-            if len(rows) >= 2:
-                trajectories[ep] = action[rows]
-        eps = sorted(trajectories)
+        eps = sorted(ep for ep in ctx.episode_ids() if len(ctx.rows_for(ep)) >= 2)
+
+        def trajectory(ep: int) -> np.ndarray:
+            return action[ctx.rows_for(ep)]
+
         pairs: dict[tuple[int, int], str] = {}  # pair -> strongest kind
 
         # 1. exact copies
         hashes: dict[str, list[int]] = {}
         for ep in eps:
-            h = hashlib.sha1(np.ascontiguousarray(trajectories[ep]).tobytes()).hexdigest()
+            h = hashlib.sha1(np.ascontiguousarray(trajectory(ep)).tobytes()).hexdigest()
             hashes.setdefault(h, []).append(ep)
         exact_groups = [g for g in hashes.values() if len(g) > 1]
         exact_eps = {e for g in exact_groups for e in g}
@@ -133,34 +173,58 @@ class DuplicateCheck(Check):
         #    ~17 frames of identical motion is no accident.
         std = np.nanstd(action, axis=0)
         move_eps = np.maximum(1e-8, 0.01 * std)
-        owner: dict[bytes, dict[int, int]] = {}
         n_windows: dict[int, int] = {}
-        for ep in eps:
-            if ep in exact_eps:
-                continue
-            wins = _windows(trajectories[ep], move_eps)
-            n_windows[ep] = len(wins)
-            for win, start in wins.items():
-                owner.setdefault(win, {})[ep] = start
+
+        def entries() -> Iterator[_WindowEntry]:
+            for ep in eps:
+                if ep in exact_eps:
+                    continue
+                wins = _windows(trajectory(ep), move_eps)
+                n_windows[ep] = len(wins)
+                for win, start in wins.items():
+                    yield win, ep, start
+
+        # Upper bound from eligible episode lengths; a static dataset can
+        # still use the disk path, but inserts only motion windows.
+        possible = sum(max(0, len(ctx.rows_for(ep)) - _WINDOW + 1)
+                       for ep in eps if ep not in exact_eps)
+        spill = possible * _WINDOW * action.shape[1] * action.dtype.itemsize > _WINDOW_INDEX_MAX_BYTES
         partial_found: list[Finding] = []
-        shared: dict[tuple[int, int], list[tuple[int, int]]] = {}
-        exclusive: dict[tuple[int, int], bool] = {}  # every shared window owned by just this pair
-        for owners in owner.values():
-            if 2 <= len(owners) <= _COMMON_WINDOW_EPISODES:
+        # Count and summarize positions instead of retaining every match.
+        shared: dict[tuple[int, int], tuple[int, bool, int, bool]] = {}
+        partial_complete = True
+        try:
+            for owners in _shared_owners(entries(), spill):
                 o = sorted(owners)
                 for i in range(len(o)):
                     for k in range(i + 1, len(o)):
-                        shared.setdefault((o[i], o[k]), []).append((owners[o[i]], owners[o[k]]))
                         pair = (o[i], o[k])
-                        exclusive[pair] = exclusive.get(pair, True) and len(owners) == 2
-        for (e1, e2), pos in sorted(shared.items()):
-            n = len(pos)
+                        p1, p2 = owners[o[i]], owners[o[k]]
+                        count, aligned, first, exclusive = shared.get(pair, (0, True, p1, True))
+                        shared[pair] = (count + 1, aligned and p1 == p2,
+                                        min(first, p1), exclusive and len(owners) == 2)
+        except (sqlite3.Error, OSError) as exc:
+            if not spill:
+                raise
+            # The index may have failed partway through the sorted scan.
+            # Discard incomplete window counts, not the independent exact
+            # and near-duplicate findings or their split-leakage evidence.
+            shared.clear()
+            partial_complete = False
+            res.findings.append(Finding(
+                self.id, Severity.FAIL,
+                "partial-copy and related leakage scan incomplete: temporary SQLite index "
+                f"failed ({exc}). Check free space and write access to SQLite's temp directory "
+                "(SQLITE_TMPDIR or TMPDIR on Unix), then rerun the audit.",
+                details={"kind": "partial-scan-incomplete"},
+            ))
+        for (e1, e2), (n, aligned, first, exclusive) in sorted(shared.items()):
             smaller = max(1, min(n_windows.get(e1, 0), n_windows.get(e2, 0)))
             share = n / smaller
-            aligned_opening = all(p1 == p2 for p1, p2 in pos) and min(p1 for p1, _ in pos) <= 2
+            aligned_opening = aligned and first <= 2
             if share >= 0.8:
                 sev, what = Severity.WARN, "a near-complete copy"
-            elif aligned_opening and n >= 10 and exclusive.get((e1, e2)):
+            elif aligned_opening and n >= 10 and exclusive:
                 # an opening ONLY this pair shares, long enough to matter: a
                 # scripted start replays across the dataset (windows in more
                 # than _COMMON_WINDOW_EPISODES episodes never reach here), so
@@ -211,20 +275,22 @@ class DuplicateCheck(Check):
         if len(eps) > 1 and live.any():
             scan_eps = eps
             if len(eps) > _NEAR_EXACT_MAX:
+                coverage = ("exact and partial-copy scans were not sampled" if partial_complete
+                            else "the exact scan was not sampled; partial-copy scan incomplete")
                 take = np.unique(np.round(np.linspace(0, len(eps) - 1, _NEAR_EXACT_MAX)).astype(int))
                 scan_eps = [eps[p] for p in take]
                 res.findings.append(Finding(
                     self.id, Severity.INFO,
                     f"{len(eps)} episodes: near-duplicate scan ran on an evenly-spaced sample "
                     f"of {len(scan_eps)} (exact up to {_NEAR_EXACT_MAX}); "
-                    "exact and partial-copy scans covered every episode",
+                    f"{coverage}",
                 ))
             mu = np.nanmean(action, axis=0)[live]
             sd = std[live]
             feats = np.stack([
-                ((trajectories[e][np.linspace(0, len(trajectories[e]) - 1, _NEAR_GRID).astype(int)][:, live]
+                ((action[rows[np.linspace(0, len(rows) - 1, _NEAR_GRID).astype(int)]][:, live]
                   - mu) / sd).ravel()
-                for e in scan_eps
+                for rows in (ctx.rows_for(ep) for ep in scan_eps)
             ])
             feats = np.nan_to_num(feats)
             thresh = (0.05 ** 2) * feats.shape[1]  # mean squared diff < 0.05^2
@@ -268,8 +334,10 @@ class DuplicateCheck(Check):
         else:
             n_partial = sum(len(f.details.get("pairs", [None])) for f in res.findings
                             if f.details.get("kind") == "partial")
+            partial_summary = ("partial-copy scan incomplete" if not partial_complete
+                               else f"{n_partial} pair(s) sharing motion")
             res.summary = (
-                f"{kinds.count('exact')} exact group(s), {n_partial} pair(s) sharing motion, "
+                f"{kinds.count('exact')} exact group(s), {partial_summary}, "
                 f"{kinds.count('near')} near-duplicate pair(s)"
                 + ("; LEAKAGE across splits" if "leakage" in kinds else "")
             )

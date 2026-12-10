@@ -11,6 +11,7 @@ unless the caller asks for them.
 from __future__ import annotations
 
 import json
+import mmap
 import os
 import re
 import shutil
@@ -68,6 +69,26 @@ def _remove_quietly(path: str) -> None:
     for rm in (os.unlink, lambda q: os.rmdir(os.path.dirname(q))):
         try:
             rm(path)
+        except OSError:
+            pass
+
+
+def _release_mapping(m: np.memmap, start: int, stop: int) -> None:
+    """Let the OS reclaim flushed pages without invalidating the array."""
+    # NumPy exposes the mmap backing a root memmap through .base. Range
+    # starts must be page-aligned; retain the incomplete trailing page for
+    # the next batch. Without madvise, flush alone is still correct.
+    mapping = m.base
+    if not isinstance(mapping, mmap.mmap) or not hasattr(mapping, "madvise"):
+        return
+    if not hasattr(mmap, "MADV_DONTNEED"):
+        return
+    page_size = mmap.PAGESIZE
+    start = start // page_size * page_size
+    stop = stop // page_size * page_size
+    if stop > start:
+        try:
+            mapping.madvise(mmap.MADV_DONTNEED, start, stop - start)
         except OSError:
             pass
 
@@ -990,6 +1011,11 @@ def load_dataset(
             # writes without flushing lets dirty pages pile up until the
             # OOM killer steps in on small machines (DROID-scale, #11)
             m.flush()
+            # Flushing writes the data back, but doesn't evict resident
+            # pages. Release this batch's clean pages while keeping the map
+            # available for checks to read later.
+            row_bytes = m.shape[1] * m.dtype.itemsize
+            _release_mapping(m, n * row_bytes, (n + arr.shape[0]) * row_bytes)
         else:
             chunks.setdefault(name, []).append(arr)
 
