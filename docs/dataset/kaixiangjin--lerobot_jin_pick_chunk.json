@@ -1,0 +1,948 @@
+{
+  "source": "kaixiangjin/lerobot_jin_pick_chunk",
+  "format_version": "v3.0",
+  "episodes": 40,
+  "frames": 21392,
+  "fps": 30.0,
+  "truncated": false,
+  "video_audited": 5,
+  "score": 88,
+  "score_model": "tiered-v3",
+  "verdict": "WARN",
+  "checks": [
+    {
+      "id": "stats-drift",
+      "title": "Stats drift (stored normalization stats vs actual data)",
+      "verdict": "PASS",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "data matches the stored stats (worst 0% of the FAIL threshold)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "timestamp-grid",
+      "title": "Timestamp grid (spacing, monotonic, start at 0)",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "placeholder",
+      "summary": "evenly spaced at 30 fps and monotonic",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "dropped-frames",
+      "title": "Dropped / duplicated frames",
+      "verdict": "PASS",
+      "weight": 2,
+      "weight_basis": "measured",
+      "summary": "frame_index contiguous; episode lengths and video segments match the data",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "calibration-drift",
+      "title": "Calibration drift (action vs state on still frames)",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "measured",
+      "summary": "5 joint(s) + 1 gripper(s) agree; worst offset +0.6% of range (joint 5)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "per_joint": {
+          "0": {
+            "joint": 0,
+            "offset_fraction": 0.001072045880851799,
+            "scale_error": -0.013894334121520316,
+            "r2": 0.026468508736868013,
+            "line_vs_step": 0.9732940998876061,
+            "still_frames": 17154
+          },
+          "1": {
+            "joint": 1,
+            "offset_fraction": -0.002022120255677119,
+            "scale_error": -0.004395370568236424,
+            "r2": 0.09750781772114336,
+            "line_vs_step": 0.8929939626662142,
+            "still_frames": 14047
+          },
+          "2": {
+            "joint": 2,
+            "offset_fraction": -0.0010437634121181036,
+            "scale_error": 0.01593397175443801,
+            "r2": 0.33211441058781077,
+            "line_vs_step": 0.7484004959584593,
+            "still_frames": 11725
+          },
+          "3": {
+            "joint": 3,
+            "offset_fraction": -0.0003326449914536373,
+            "scale_error": 0.004167552708484047,
+            "r2": 0.014153132706244298,
+            "line_vs_step": 0.8736538437918534,
+            "still_frames": 13437
+          },
+          "4": {
+            "joint": 4,
+            "offset_fraction": 0.0017333994044280061,
+            "scale_error": -9.986922598487407e-05,
+            "r2": 2.0178838874285177e-06,
+            "line_vs_step": 0.9931532465080953,
+            "still_frames": 18264
+          },
+          "5": {
+            "joint": 5,
+            "free_end": "high",
+            "offset_fraction": 0.006280888354133032,
+            "still_frames": 466,
+            "kind": "gripper"
+          }
+        },
+        "compared_joints": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "compared_grippers": [
+          5
+        ],
+        "compared_deltas": [],
+        "excluded_joints": {}
+      },
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "idle-segments",
+      "title": "Idle segments (policy learns to do nothing)",
+      "verdict": "WARN",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "3/40 episodes flagged; worst 84% idle",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "robustness": {
+          "probed": [
+            "unit-milli",
+            "unit-kilo",
+            "order-reversed"
+          ]
+        }
+      },
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "episode 2: ends with 3.0s idle - trim if you want shorter episodes",
+          "episode_index": 2,
+          "details": {
+            "idle_fraction": 0.159369527145359,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.033333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 3: ends with 2.3s idle - trim if you want shorter episodes",
+          "episode_index": 3,
+          "details": {
+            "idle_fraction": 0.12408759124087591,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.2666666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 6: ends with 2.2s idle - trim if you want shorter episodes",
+          "episode_index": 6,
+          "details": {
+            "idle_fraction": 0.12087912087912088,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 7: ends with 2.0s idle - trim if you want shorter episodes",
+          "episode_index": 7,
+          "details": {
+            "idle_fraction": 0.12978723404255318,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.033333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 9: ends with 3.1s idle - trim if you want shorter episodes",
+          "episode_index": 9,
+          "details": {
+            "idle_fraction": 0.15692821368948248,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.1333333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 12: starts idle for 3.2s (teaches waiting at the start)",
+          "episode_index": 12,
+          "details": {
+            "idle_fraction": 0.17168141592920355,
+            "idle_runs": 1,
+            "leading_idle_s": 3.2333333333333334,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 21: ends with 4.1s idle - trim if you want shorter episodes",
+          "episode_index": 21,
+          "details": {
+            "idle_fraction": 0.21196581196581196,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.133333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 29: 34% of frames idle in runs >= 2s",
+          "episode_index": 29,
+          "details": {
+            "idle_fraction": 0.33889816360601,
+            "idle_runs": 3,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 0.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 30: 84% of frames idle in runs >= 2s; starts idle for 5.7s (teaches waiting at the start)",
+          "episode_index": 30,
+          "details": {
+            "idle_fraction": 0.8361204013377926,
+            "idle_runs": 2,
+            "leading_idle_s": 5.666666666666667,
+            "trailing_idle_s": 0.0
+          }
+        }
+      ],
+      "charge": 6
+    },
+    {
+      "id": "stuck-actuator",
+      "title": "Stuck actuators (joints that never move)",
+      "verdict": "INFO",
+      "weight": 10,
+      "weight_basis": "measured",
+      "summary": "2/40 episodes with stuck joints [published as INFO: held for review - more than 10 new stuck-actuator WARN/FAIL verdicts this run]",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "robustness": {
+          "probed": [
+            "unit-milli",
+            "unit-kilo",
+            "order-reversed"
+          ],
+          "held": true
+        }
+      },
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "joint 1 (shoulder_lift.pos) does not move in 2/40 episodes [29, 30] - it moves in the others - dead or disabled motor during those recordings? [published as INFO: held for review - more than 10 new stuck-actuator WARN/FAIL verdicts this run]",
+          "episode_index": null,
+          "details": {
+            "joint": 1,
+            "episodes": [
+              29,
+              30
+            ],
+            "share": 0.05
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "joint 2 (elbow_flex.pos) does not move in 2/40 episodes [29, 30] - it moves in the others - dead or disabled motor during those recordings? [published as INFO: held for review - more than 10 new stuck-actuator WARN/FAIL verdicts this run]",
+          "episode_index": null,
+          "details": {
+            "joint": 2,
+            "episodes": [
+              29,
+              30
+            ],
+            "share": 0.05
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "joint 3 (wrist_flex.pos) does not move in 2/40 episodes [29, 30] - it moves in the others - dead or disabled motor during those recordings? [published as INFO: held for review - more than 10 new stuck-actuator WARN/FAIL verdicts this run]",
+          "episode_index": null,
+          "details": {
+            "joint": 3,
+            "episodes": [
+              29,
+              30
+            ],
+            "share": 0.05
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "joint 4 (wrist_roll.pos) does not move in 2/40 episodes [29, 30] - it moves in the others - dead or disabled motor during those recordings? [published as INFO: held for review - more than 10 new stuck-actuator WARN/FAIL verdicts this run]",
+          "episode_index": null,
+          "details": {
+            "joint": 4,
+            "episodes": [
+              29,
+              30
+            ],
+            "share": 0.05
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "gripper (action dim 5) never actuates in 2/40 pick/place episode(s): [29, 30] [published as INFO: held for review - more than 10 new stuck-actuator WARN/FAIL verdicts this run]",
+          "episode_index": null,
+          "details": {
+            "joint": 5,
+            "episodes": [
+              29,
+              30
+            ]
+          }
+        }
+      ],
+      "charge": 0
+    },
+    {
+      "id": "action-saturation",
+      "title": "Action saturation (commands clipped at the limits)",
+      "verdict": "PASS",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "no continuous action dim pinned at a limit above 5% (5 dims checked)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "nan-and-normalization",
+      "title": "NaN / Inf and normalization hazards",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "placeholder",
+      "summary": "no NaN/Inf; all dims have usable variance",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "duplicate-and-leakage",
+      "title": "Duplicate episodes / train-eval leakage",
+      "verdict": "INFO",
+      "weight": 2,
+      "weight_basis": "measured",
+      "summary": "0 exact group(s), 0 pair(s) sharing motion, 1 near-duplicate pair(s)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "episodes 29 and 30: near-identical trajectories (downsampled, within 0.05 std RMS across dims) - possible re-recordings of the same run",
+          "episode_index": null,
+          "details": {
+            "episodes": [
+              29,
+              30
+            ],
+            "kind": "near"
+          }
+        }
+      ],
+      "charge": 0
+    },
+    {
+      "id": "outlier-episodes",
+      "title": "Outlier episodes (duration, jerk, velocity, static, end-pose)",
+      "verdict": "INFO",
+      "weight": 6,
+      "weight_basis": "measured",
+      "summary": "0 episode(s) to review, 6 mild, of 40; worst: [29, 30, 0, 18, 28, 31]",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "metrics": {
+          "duration_s": {
+            "0": 1.1092592592592592,
+            "1": 0.9277777777777777,
+            "2": 1.0574074074074076,
+            "3": 1.0148148148148148,
+            "4": 1.1092592592592592,
+            "5": 1.1092592592592592,
+            "6": 1.011111111111111,
+            "7": 0.8703703703703703,
+            "8": 0.9833333333333333,
+            "9": 1.1092592592592592,
+            "10": 0.875925925925926,
+            "11": 0.9018518518518519,
+            "12": 1.0462962962962963,
+            "13": 0.7833333333333333,
+            "14": 0.9351851851851851,
+            "15": 0.9481481481481482,
+            "16": 0.8444444444444444,
+            "17": 0.9574074074074075,
+            "18": 1.0333333333333334,
+            "19": 0.9722222222222222,
+            "20": 1.1092592592592592,
+            "21": 1.0833333333333333,
+            "22": 1.011111111111111,
+            "23": 0.9018518518518519,
+            "24": 0.8981481481481483,
+            "25": 1.088888888888889,
+            "26": 0.8018518518518518,
+            "27": 0.9500000000000001,
+            "28": 1.1092592592592592,
+            "29": 1.1092592592592592,
+            "30": 1.1074074074074074,
+            "31": 1.1092592592592592,
+            "32": 0.9425925925925925,
+            "33": 0.998148148148148,
+            "34": 1.001851851851852,
+            "35": 0.8981481481481483,
+            "36": 0.8296296296296296,
+            "37": 0.9277777777777777,
+            "38": 1.1074074074074074,
+            "39": 1.0296296296296297
+          },
+          "p95_jerk": {
+            "0": 0.04215644262727045,
+            "1": 0.04845893989540999,
+            "2": 0.0419772072221648,
+            "3": 0.05597066206727682,
+            "4": 0.08156008281060237,
+            "5": 0.055970662067276813,
+            "6": 0.05666402152273294,
+            "7": 0.06881156052205487,
+            "8": 0.06996363117190095,
+            "9": 0.05666402152273295,
+            "10": 0.05666397029824028,
+            "11": 0.07555202869697725,
+            "12": 0.056663919073747654,
+            "13": 0.07555203510003883,
+            "14": 0.06996363117190094,
+            "15": 0.05666402152273294,
+            "16": 0.07555202869697726,
+            "17": 0.05666402152273294,
+            "18": 0.07555182379900667,
+            "19": 0.06996363117190095,
+            "20": 0.07555202869697726,
+            "21": 0.056664011277834415,
+            "22": 0.05666402152273295,
+            "23": 0.06740164259180247,
+            "24": 0.056664034328856104,
+            "25": 0.07555202869697726,
+            "26": 0.06593748396836469,
+            "27": 0.05666402152273294,
+            "28": 0.07555202357452799,
+            "29": 0.018888007174244315,
+            "30": 0.018888007174244315,
+            "31": 0.07108126969732172,
+            "32": 0.05666409323702265,
+            "33": 0.06733172281637119,
+            "34": 0.05666402152273294,
+            "35": 0.056594593373100556,
+            "36": 0.055970662067276813,
+            "37": 0.05666402152273294,
+            "38": 0.06996363117190094,
+            "39": 0.05666402792579452
+          },
+          "peak_velocity": {
+            "0": 0.16999206456819882,
+            "1": 0.3966481506591306,
+            "2": 0.2455440932651761,
+            "3": 0.16999206456819882,
+            "4": 0.2644321004394204,
+            "5": 0.2644322028884057,
+            "6": 0.22665608609093177,
+            "7": 0.22665608609093177,
+            "8": 0.22859656337914747,
+            "9": 0.2833201076136647,
+            "10": 0.33998412913639764,
+            "11": 0.3966481506591306,
+            "12": 0.22665608609093177,
+            "13": 0.2938474937922279,
+            "14": 0.3966481954805617,
+            "15": 0.22665608609093177,
+            "16": 0.24554411887742242,
+            "17": 0.22665608609093177,
+            "18": 0.3498193702107244,
+            "19": 0.33998423158538293,
+            "20": 0.33998412913639764,
+            "21": 0.2644321260516667,
+            "22": 0.30220811478790904,
+            "23": 0.307840462896852,
+            "24": 0.2798545246876038,
+            "25": 0.3210961411713381,
+            "26": 0.2644321004394204,
+            "27": 0.18190616965767428,
+            "28": 0.28332021006265,
+            "29": 0.05666402152273294,
+            "30": 0.03777601434848863,
+            "31": 0.3917970631733771,
+            "32": 0.30220811478790904,
+            "33": 0.2455441957141614,
+            "34": 0.23335906927744327,
+            "35": 0.16999216701718411,
+            "36": 0.18888007174244315,
+            "37": 0.20776797646770218,
+            "38": 0.3588721619228883,
+            "39": 0.2378756173737314
+          },
+          "velocity_spike": {
+            "0": null,
+            "1": null,
+            "2": null,
+            "3": null,
+            "4": null,
+            "5": null,
+            "6": null,
+            "7": null,
+            "8": null,
+            "9": null,
+            "10": null,
+            "11": null,
+            "12": null,
+            "13": null,
+            "14": null,
+            "15": null,
+            "16": null,
+            "17": null,
+            "18": null,
+            "19": null,
+            "20": null,
+            "21": null,
+            "22": null,
+            "23": null,
+            "24": null,
+            "25": null,
+            "26": null,
+            "27": null,
+            "28": null,
+            "29": null,
+            "30": null,
+            "31": null,
+            "32": null,
+            "33": null,
+            "34": null,
+            "35": null,
+            "36": null,
+            "37": null,
+            "38": null,
+            "39": null
+          },
+          "static_fraction": {
+            "0": 0.43645484949832775,
+            "1": 0.312,
+            "2": 0.2736842105263158,
+            "3": 0.30347349177330896,
+            "4": 0.1806020066889632,
+            "5": 0.3729096989966555,
+            "6": 0.24770642201834864,
+            "7": 0.2878464818763326,
+            "8": 0.17735849056603772,
+            "9": 0.30434782608695654,
+            "10": 0.2648305084745763,
+            "11": 0.2139917695473251,
+            "12": 0.3421985815602837,
+            "13": 0.2559241706161137,
+            "14": 0.26785714285714285,
+            "15": 0.2465753424657534,
+            "16": 0.2087912087912088,
+            "17": 0.2189922480620155,
+            "18": 0.2118491921005386,
+            "19": 0.1736641221374046,
+            "20": 0.2842809364548495,
+            "21": 0.3664383561643836,
+            "22": 0.27522935779816515,
+            "23": 0.21193415637860083,
+            "24": 0.22107438016528927,
+            "25": 0.27427597955706984,
+            "26": 0.25925925925925924,
+            "27": 0.21875,
+            "28": 0.16555183946488294,
+            "29": 0.8695652173913043,
+            "30": 0.966499162479062,
+            "31": 0.1605351170568562,
+            "32": 0.2263779527559055,
+            "33": 0.28066914498141265,
+            "34": 0.24074074074074073,
+            "35": 0.2871900826446281,
+            "36": 0.23042505592841164,
+            "37": 0.244,
+            "38": 0.17922948073701842,
+            "39": 0.25225225225225223
+          },
+          "end_pose_deviation": {
+            "0": 0.1933333263423706,
+            "1": 0.05492974376851502,
+            "2": 0.3399999877055483,
+            "3": 0.08000000614722584,
+            "4": 0.41999998481273615,
+            "5": 0.10563382175417872,
+            "6": 0.28666665630075644,
+            "7": 0.03521135540573774,
+            "8": 0.18450713074225333,
+            "9": 0.13380280829355512,
+            "10": 0.0038910491261192844,
+            "11": 0.05492974376851502,
+            "12": 0.18666665991677162,
+            "13": 0.19859162401194153,
+            "14": 0.07999999710718785,
+            "15": 0.09333333899842382,
+            "16": 0.06666667329602786,
+            "17": 0.39333335527049224,
+            "18": 0.6718309890143201,
+            "19": 0.39333335527049224,
+            "20": 0.21333334595925307,
+            "21": 0.125352210116956,
+            "22": 0.266197142813838,
+            "23": 0.12816891320046606,
+            "24": 0.4466666866752841,
+            "25": 0.05333333140479189,
+            "26": 0.09333333899842382,
+            "27": 0.0323944078591932,
+            "28": 0.9985207502488993,
+            "29": 0.995282942595626,
+            "30": 0.9937106242408501,
+            "31": 0.9213835705609715,
+            "32": 0.03999999855359392,
+            "33": 0.12253526257041146,
+            "34": 0.1466666613631777,
+            "35": 0.27999998987515745,
+            "36": 0.28666665630075644,
+            "37": 0.1533333277887767,
+            "38": 0.3056339195393925,
+            "39": 0.30845086708593705
+          }
+        },
+        "flagged": {
+          "0": [
+            "static_fraction"
+          ],
+          "18": [
+            "end_pose_deviation"
+          ],
+          "28": [
+            "end_pose_deviation"
+          ],
+          "29": [
+            "static_fraction",
+            "end_pose_deviation"
+          ],
+          "30": [
+            "static_fraction",
+            "end_pose_deviation"
+          ],
+          "31": [
+            "end_pose_deviation"
+          ]
+        }
+      },
+      "findings": [
+        {
+          "severity": "INFO",
+          "message": "episode 29: IQR outlier on static_fraction, end_pose_deviation",
+          "episode_index": 29,
+          "details": {
+            "metrics": [
+              "static_fraction",
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 30: IQR outlier on static_fraction, end_pose_deviation",
+          "episode_index": 30,
+          "details": {
+            "metrics": [
+              "static_fraction",
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 0: IQR outlier on static_fraction",
+          "episode_index": 0,
+          "details": {
+            "metrics": [
+              "static_fraction"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 18: IQR outlier on end_pose_deviation",
+          "episode_index": 18,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 28: IQR outlier on end_pose_deviation",
+          "episode_index": 28,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 31: IQR outlier on end_pose_deviation",
+          "episode_index": 31,
+          "details": {
+            "metrics": [
+              "end_pose_deviation"
+            ],
+            "far_out": false
+          }
+        }
+      ],
+      "charge": 0
+    },
+    {
+      "id": "embedded-images",
+      "title": "Embedded images in the parquet shards",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "no image features declared",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "camera-coverage",
+      "title": "Per-episode camera coverage",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "1 camera(s) over 40 episodes; 0 missing segments",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "episode-file-pointers",
+      "title": "Episode file pointers (v3 shard metadata)",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "every shard pointer matches its file's contents (40 episodes, 1 shard(s))",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "broken": [],
+        "judged": 40,
+        "catalogued": 40,
+        "local_shards": 1
+      },
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "video-file-pointers",
+      "title": "Video file pointers (metadata vs repo contents)",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "all 1 metadata-referenced video files exist (the repo file listing)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "referenced": 1,
+        "missing": 0
+      },
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "task-strings",
+      "title": "Task strings",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "40 episodes, 1 tasks in meta/tasks; 0 finding(s)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "reward-done",
+      "title": "Reward / done fields",
+      "verdict": "SKIP",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "",
+      "skipped": true,
+      "skip_reason": "no reward/done fields (position-control datasets rarely have them)",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "visual-quality",
+      "title": "Visual quality (blur, lighting)",
+      "verdict": "WARN",
+      "weight": 6,
+      "weight_basis": "placeholder",
+      "summary": "40 episodes x 1 camera(s) sampled; median blur observation.images.front 28",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "median_blur_per_camera": {
+          "observation.images.front": 27.902081584162758
+        },
+        "median_p95_brightness_per_camera": {
+          "observation.images.front": 172.75
+        },
+        "median_saturated_fraction_per_camera": {
+          "observation.images.front": 0.0
+        },
+        "robustness": {
+          "probed": [],
+          "skipped": "not probed"
+        }
+      },
+      "findings": [
+        {
+          "severity": "WARN",
+          "message": "camera observation.images.front: blurry in 24/40 episodes (blur score < 30; worst [22, 26, 14, 0, 21, 12, 31, 24])",
+          "episode_index": null,
+          "details": {
+            "camera": "observation.images.front",
+            "kind": "blurry",
+            "episodes": [
+              0,
+              1,
+              2,
+              3,
+              5,
+              10,
+              11,
+              12,
+              14,
+              15,
+              16,
+              18,
+              19,
+              20,
+              21,
+              22,
+              24,
+              26,
+              28,
+              31,
+              33,
+              34,
+              36,
+              39
+            ],
+            "values": {
+              "0": 19.781862378162117,
+              "1": 24.19798186771546,
+              "2": 29.96791698324678,
+              "3": 26.20993155771498,
+              "5": 24.5645092564705,
+              "10": 25.01400647672751,
+              "11": 26.291655525986187,
+              "12": 20.561801541685142,
+              "14": 16.417566206511466,
+              "15": 25.587953188809877,
+              "16": 23.42605140467814,
+              "18": 23.039380915333112,
+              "19": 29.43862141498328,
+              "20": 23.61770663562129,
+              "21": 19.908307200719825,
+              "22": 12.862078745573758,
+              "24": 22.407972498987853,
+              "26": 13.71396529965258,
+              "28": 28.126922003307733,
+              "31": 22.296656783450658,
+              "33": 29.631898409004258,
+              "34": 24.283915889131634,
+              "36": 27.677241165017783,
+              "39": 26.552197098593254
+            }
+          }
+        }
+      ],
+      "charge": 6
+    },
+    {
+      "id": "deployment-readiness",
+      "title": "Deployment readiness (would this dataset serve a policy?)",
+      "verdict": "PASS",
+      "weight": 10,
+      "weight_basis": "placeholder",
+      "summary": "no deployment blockers found",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "stats-f32-fingerprint",
+      "title": "Stats f32 accumulation fingerprint",
+      "verdict": "PASS",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "no float32-accumulation fingerprint in 5 sampled episode(s)",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    }
+  ]
+}
