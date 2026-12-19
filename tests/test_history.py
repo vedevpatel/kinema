@@ -64,7 +64,8 @@ def test_appearing_findings_and_same_verdict_changes():
     assert ch["label"] == "dataset-changed" and _gone(ch) == "newly flagged on the new revision"
     other = [{"severity": "WARN", "details": {"kind": "k", "dim": 7}}]
     ch = _cmp(_entry(), _entry(audited="2026-11-21T01:00:00Z", rev="bbb", findings={"stats-drift": other}))
-    assert _gone(ch) == "same verdict, different findings"
+    assert ch["deltas"] == [{"check": "stats-drift", "from": "WARN", "to": "WARN",
+                             "reads": "same verdict, different findings"}]
 
 
 def test_rows_without_a_fresh_audit_are_never_called_stable_changes():

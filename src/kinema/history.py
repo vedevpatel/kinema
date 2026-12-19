@@ -149,15 +149,14 @@ def compare_rows(prev: dict | None, cur: dict, checks_prev: list[str], checks_cu
         causes.append("coverage-changed")
     unknown_rev = not (rp and rc)
 
-    deltas = []
+    verdict_changes: list[tuple[str, str, str]] = []
     for cid in sorted(set(vp) | set(vc)):
         a, b = vp.get(cid, "-"), vc.get(cid, "-")
         fa, fb = (prev.get("fd") or {}).get(cid), (cur.get("fd") or {}).get(cid)
         if a == b and fa == fb:
             continue
-        deltas.append({"check": cid, "from": _NAME.get(a, a), "to": _NAME.get(b, b),
-                       "_a": a, "_b": b, "_same_verdict": a == b})
-    if not deltas:
+        verdict_changes.append((cid, a, b))
+    if not verdict_changes:
         return {**out, "label": "stable", "changed": causes or None,
                 **({"note": "revision unknown on one side"} if unknown_rev else {})}
 
@@ -167,19 +166,20 @@ def compare_rows(prev: dict | None, cur: dict, checks_prev: list[str], checks_cu
         label = causes[0]
     else:
         label = "ambiguous"
-    for d in deltas:
-        a, b = d.pop("_a"), d.pop("_b")
-        same = d.pop("_same_verdict")
+    deltas: list[dict[str, str]] = []
+    for cid, a, b in verdict_changes:
+        before, after = _NAME.get(a, a), _NAME.get(b, b)
         if b in "S-" and a not in "S-":
-            d["reads"] = "not checked this run"
-        elif same:
-            d["reads"] = "same verdict, different findings"
+            reads = "not checked this run"
+        elif a == b:
+            reads = "same verdict, different findings"
         elif _RANK.get(a, -1) >= 2 and _RANK.get(b, -1) < 2:
-            d["reads"] = _GONE[label]
+            reads = _GONE[label]
         elif _RANK.get(b, -1) >= 2 and _RANK.get(a, -1) < 2:
-            d["reads"] = _NEW[label]
+            reads = _NEW[label]
         else:
-            d["reads"] = f"{_NAME.get(a, a)} -> {_NAME.get(b, b)}"
+            reads = f"{before} -> {after}"
+        deltas.append({"check": cid, "from": before, "to": after, "reads": reads})
     shown = causes + (["revision-unknown"] if unknown_rev else [])
     return {**out, "label": label, "changed": shown or None, "deltas": deltas}
 
