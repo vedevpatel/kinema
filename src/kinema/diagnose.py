@@ -228,6 +228,8 @@ def run_check_subset(
     (progress_base + completed, progress_base + total, check_id)."""
     report = DatasetReport(
         unread_columns=ctx.unread_columns,
+        frames_without_command=ctx.frames_without_command,
+        checks_not_run=[c.id for c in ALL_CHECKS if c.id not in set(check_ids)],
         source=source,
         format_version=ctx.format_version,
         episodes=ctx.total_episodes,
@@ -397,6 +399,8 @@ def summarize_report(report: DatasetReport, top: int = 25) -> dict:
         "score_model": SCORE_MODEL,
         "partial": bool(report.unchecked),
         "unchecked": report.unchecked,
+        "frames_without_command": report.frames_without_command,
+        "checks_not_run": report.checks_not_run,
         "verdict": verdict_label(report.verdict),
         "counts": counts,
         "checks": [

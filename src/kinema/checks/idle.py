@@ -348,6 +348,8 @@ class StuckActuatorCheck(Check):
         typical = float(np.median(live)) if len(live) else 0.0
         out: list[Finding] = []
         pairs = []
+        frozen = []  # unnamed dims commanded but never measured moving
+        checked = 0  # unnamed dims that could vouch for the layout
         for j in range(n):
             # a joint commanded over a sliver of the robot's typical joint range
             # is noise, not motion the follower should reproduce
@@ -377,11 +379,45 @@ class StuckActuatorCheck(Check):
             else:
                 # unnamed: only dims where action demonstrably tracks state
                 ok = np.isfinite(state[:, j]) & np.isfinite(action[:, j])
-                if ok.sum() < 20 or s_rng[j] <= 1e-8:
+                if ok.sum() < 20:
                     continue
-                corr = float(np.corrcoef(state[ok, j], action[ok, j])[0, 1])
-                if corr >= cfg.calib_min_corr and 0.5 <= a_rng[j] / s_rng[j] <= 2.0:
+                if np.ptp(state[ok, j]) <= 1e-8:
+                    # never measured moving: judged below, once the other
+                    # dims have shown that state[j] and action[j] line up
+                    if len(np.unique(action[ok, j])) > 2:
+                        frozen.append(j)
+                    continue
+                checked += 1
+                # judge tracking on the episodes where the state moves, so the
+                # ones where it is stuck cannot hide the joint from this test
+                moving = [ctx.rows_for(ep) for ep in eps_ids]
+                moving = [r for r in moving if np.ptp(state[r, j]) > 1e-8]
+                if not moving:
+                    # flat within every episode, at a different rest each time
+                    if len(np.unique(action[ok, j])) > 2:
+                        frozen.append(j)
+                        checked -= 1
+                    continue
+                rows = np.concatenate(moving)
+                rows = rows[ok[rows]]
+                if len(rows) < 20 or np.ptp(state[rows, j]) <= 1e-8:
+                    continue
+                corr = float(np.corrcoef(state[rows, j], action[rows, j])[0, 1])
+                a_span = np.subtract(*np.nanpercentile(action[rows, j], [99, 1]))
+                s_span = np.subtract(*np.nanpercentile(state[rows, j], [99, 1]))
+                if corr >= cfg.calib_min_corr and s_span > 1e-8 and 0.5 <= a_span / s_span <= 2.0:
                     pairs.append(j)
+        # most other dims tracking their command is what says this is a joint
+        # layout, not a state vector in some other space or zero padding
+        if len(pairs) >= 2 and 2 * len(pairs) > checked:
+            for j in frozen:
+                name = f" ({an[j]})" if an and len(an) == n else ""
+                out.append(Finding(
+                    self.id, Severity.INFO if j in quat else Severity.WARN,
+                    f"joint {j}{name}: commanded but its measured position never changes, while "
+                    f"{len(pairs)} other joint(s) follow theirs - follower motor dead or unpowered, "
+                    "or the state is not actually recorded",
+                    details={"joint": j, "kind": "never_followed"}))
         for j in pairs:
             bad = []
             for ep in eps_ids:

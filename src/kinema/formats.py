@@ -59,6 +59,7 @@ class RawEpisode:
     action_names: list | None = None
     held_fraction: float | None = None  # share of frames that reuse an earlier command
     topics: tuple | None = None  # (state_topic, action_topic) for MCAP sources
+    dropped_frames: int = 0  # MCAP frames left out for lack of a fresh command
 
 
 # --- detection -----------------------------------------------------------
@@ -466,9 +467,28 @@ def _mcap_episodes(path: Path, max_episodes: int | None = None) -> tuple[list[Ra
               + (f" ignored-vector-topics={len(ignored)}" if ignored else ""), file=sys.stderr)
         episodes.append(RawEpisode(state, action, ts, fp.name, st_names, act_names, held))
         episodes[-1].topics = ('+'.join(st_topics) or None, '+'.join(act_topics))
+        episodes[-1].dropped_frames = int(len(keep) - keep.sum())
     if not episodes:
         raise FormatError(f"no MCAP files found under {path}")
     return episodes, None
+
+
+def _has_more_episodes(path: Path, fmt: str, limit: int) -> bool:
+    """Whether a capped read leaves episodes of the source out."""
+    if fmt == "mcap":
+        return len(_files(path, MCAP_SUFFIXES)) > limit
+    h5py = _import_h5py()
+    total = 0
+    for fp in _files(path, HDF5_SUFFIXES):
+        try:
+            with h5py.File(fp, "r") as f:
+                demos = [k for k in f["data"] if k.startswith("demo")] if "data" in f else []
+        except (OSError, TypeError, ValueError):
+            demos = []  # unreadable files are reported by the reader itself
+        total += len(demos) or 1
+        if total > limit:
+            return True
+    return False
 
 
 # --- LeRobot v3 writer ---------------------------------------------------
@@ -592,6 +612,7 @@ def convert_to_lerobot(path: Path, fmt: str | None = None, workdir: Path | None 
     files / demos), so a large source is never read in full for a bounded audit.
     The temporary directory is removed when the process exits."""
     fmt = fmt or detect_format(path)
+    sampled = max_episodes is not None and fmt is not None and _has_more_episodes(path, fmt, max_episodes)
     if fmt == "hdf5":
         episodes, fps = _hdf5_episodes(path, max_episodes)
     elif fmt == "mcap":
@@ -604,6 +625,11 @@ def convert_to_lerobot(path: Path, fmt: str | None = None, workdir: Path | None 
     if fps is None:
         fps, assumed = DEFAULT_FPS, True
     extra: dict = {}
+    if sampled:
+        extra["sampled_source"] = True
+    dropped = sum(e.dropped_frames for e in episodes)
+    if dropped:
+        extra["frames_without_command"] = dropped
     if fmt == "mcap":
         tp = next((e.topics for e in episodes if e.topics), None)
         if tp:

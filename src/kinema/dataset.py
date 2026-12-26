@@ -244,6 +244,8 @@ class DatasetContext:
     reward: np.ndarray | None = None
     done: np.ndarray | None = None
     truncated: bool = False  # True when --max-episodes limited the load
+    # frames an MCAP conversion left out because no command was fresh
+    frames_without_command: int = 0
     # True when only a subset of the dataset's episode videos was fetched
     # (targeted/sampled Hub downloads, or --video not passed for a Hub
     # dataset): what is on disk then says nothing about the episodes that
@@ -1188,7 +1190,7 @@ def load_dataset(
         return out if name in widths else out.reshape(-1)
 
     episode_index = _take("episode_index")
-    truncated = False
+    truncated = bool(info.get("sampled_source"))  # capped HDF5 / MCAP conversion
 
     # partial downloads: restrict episode metadata to episodes whose frames
     # are actually present BEFORE capping, so a sample holding later shards
@@ -1285,6 +1287,7 @@ def load_dataset(
         reward=reward,
         done=done,
         truncated=truncated,
+        frames_without_command=int(info.get("frames_without_command") or 0),
         # a Hub source whose videos were not fully fetched holds an
         # incomplete local tree: disk-based camera coverage and video pointer
         # existence must not read absence as defect. _resolve_source fetches

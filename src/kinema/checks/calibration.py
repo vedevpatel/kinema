@@ -113,6 +113,10 @@ def _comparable_dims(ctx, cfg):
         if ok.sum() < 20 or np.ptp(s[ok]) < 1e-8 or np.ptp(a[ok]) < 1e-8:
             excluded[j] = "no motion"
             continue
+        # named grippers keep their own free-end test below
+        if i not in named_grip_s and j not in named_grip_a and _switch_past_limit(cfg, s[ok], a[ok]):
+            excluded[j] = "on/off command"
+            continue
         corr = float(np.corrcoef(s[ok], a[ok])[0, 1])
         ratio = float(np.ptp(a[ok]) / np.ptp(s[ok]))
         tracks = abs(corr) >= cfg.calib_min_corr and 0.5 <= ratio <= 2.0
@@ -132,6 +136,19 @@ def _comparable_dims(ctx, cfg):
             continue
         joints.append((i, j))
     return joints, grippers, deltas, excluded
+
+
+def _switch_past_limit(cfg, s: np.ndarray, a: np.ndarray) -> bool:
+    """An open/close switch (two values only) that the joint follows at one
+    end and stops short of at the other: the command is sent past the limit.
+    A calibration offset would show equally at both ends."""
+    levels = np.unique(a)
+    if len(levels) != 2:
+        return False
+    rng = max(float(np.ptp(s)), 1e-8)
+    gaps = [float(np.median(a[a == v] - s[a == v])) / rng for v in levels]
+    return min(map(abs, gaps)) <= cfg.calib_gripper_warn \
+        and abs(gaps[0] - gaps[1]) > cfg.calib_warn_range_frac
 
 
 # a command spanning less than this share of the typical joint's command range

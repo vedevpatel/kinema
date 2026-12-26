@@ -59,6 +59,9 @@ def newly_unchecked(
         new = sorted(set(current.get("unread_columns") or []) - set(baseline["unread_columns"]))
         if new:
             out.append(f"unread action columns: {', '.join(new)}")
+    if baseline.get("dropped_frames_partial") is False \
+            and "frames-without-a-command" in unchecked_in_dict(current):
+        out.append(f"frames without a command: {current.get('frames_without_command')} not audited")
     return sorted(out)
 
 
@@ -105,6 +108,7 @@ def baseline_from_report(
         "max_episodes": max_episodes,
         "verdicts": verdicts_of(report_dict),
         "unread_columns": sorted(report_dict.get("unread_columns") or []),
+        "dropped_frames_partial": "frames-without-a-command" in unchecked_in_dict(report_dict),
     }
 
 
