@@ -141,6 +141,8 @@ def test_board_lists_partial_rows_after_scored_rows():
     ], "now")
     assert html.index("o/warned") < html.index("o/blind")
     assert ">partial</span>" in html
+    assert "<tr><td>1</td><td><a href='d/o-warned" in html
+    assert "<tr><td>-</td><td><a href='d/o-blind" in html
 
 
 def test_synth_dataset_with_split_actions_is_partial(tmp_path):

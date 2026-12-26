@@ -1709,6 +1709,8 @@ def render_index(entries: list[dict], generated: str, harm_table: bool = False, 
             if model != SCORE_MODEL:
                 score += f' <span class=dim>({esc(model)})</span>'
 
+            # "#" is a rank by score: a partial row has no comparable score
+            rank = "-" if unchecked else i
             verdict = badge(r["verdict"])
             checks = " ".join(
                 badge(c["verdict"]) for c in r["checks"] if c["verdict"] in ("WARN", "FAIL")
@@ -1723,13 +1725,14 @@ def render_index(entries: list[dict], generated: str, harm_table: bool = False, 
         else:
             link = audit_page_link(ids[e["id"]], e["id"])
             score = '<span class=dim>-</span>'
+            rank = "-"
             verdict = badge("NA")
             label = _STATUS_LABELS.get(e.get("status") or "error", _STATUS_LABELS["error"])
             detail = _t(sanitize_reason(e.get("reason", "")))
             checks = f'<span class=dim title="{detail}">{label}</span>'
         downloads_cell = "-" if e.get("rlds") else f"{e['downloads']:,}"
         rows.append(
-            f"<tr><td>{i}</td><td>{link}</td><td>{downloads_cell}</td>"
+            f"<tr><td>{rank}</td><td>{link}</td><td>{downloads_cell}</td>"
             f"<td>{score}</td><td>{verdict}</td><td>{checks}</td></tr>"
         )
     body = (
