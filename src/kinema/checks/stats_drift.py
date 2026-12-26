@@ -74,6 +74,19 @@ def noise_floor(actual: dict) -> np.ndarray:
 
 _TINY = 1e-300  # division guard only; never a threshold
 
+# Converters write a protective minimum std so a near-constant channel does not
+# divide by ~0 at normalization time. A stored std at that floor, on a channel
+# whose real std is below it, is that protection and not drift.
+_STD_FLOOR = 1e-3
+
+
+def std_floored(actual_std: np.ndarray, ref_std: np.ndarray) -> np.ndarray:
+    """Dims where ref is the floor (or per-episode floors re-aggregated, which
+    lands between the floor and floor + real spread in quadrature)."""
+    upper = np.sqrt(_STD_FLOOR ** 2 + actual_std ** 2)
+    return ((actual_std < _STD_FLOOR) & (ref_std >= _STD_FLOOR * 0.99)
+            & (ref_std <= upper * 1.01))
+
 
 def flat_in_data(actual: dict) -> np.ndarray:
     return actual["std"] <= noise_floor(actual)
@@ -163,6 +176,15 @@ class StatsDriftCheck(Check):
                **{k: ref[k] for k in present}}
         errs, floored_mean = _errors(actual, ref)
         errs = {k: v for k, v in errs.items() if k in present}
+        if "std" in errs:
+            floored = std_floored(actual["std"], ref["std"]) & (errs["std"] > cfg.stats_std_warn)
+            if floored.any():
+                errs["std"] = np.where(floored, 0.0, errs["std"])
+                res.findings.append(Finding(
+                    self.id, Severity.INFO,
+                    f"{feat}: {int(floored.sum())} near-constant dim(s) stored with a protective "
+                    f"minimum std of {_STD_FLOOR:g} - not scored as drift",
+                    details={"feature": feat, "dims": [int(d) for d in np.flatnonzero(floored)]}))
         n_floored = int((floored_mean > cfg.stats_mean_warn_sigma).sum())
         if n_floored:
             res.findings.append(Finding(
@@ -275,7 +297,7 @@ class StatsDriftCheck(Check):
                     if "std" in stored and stored["std"].shape == actual["std"].shape:
                         sd_s, sd_a = stored["std"], actual["std"]
                         nf = noise_floor(actual)
-                        live = (sd_s > nf) & (sd_a > nf) & (sd_a > 0)
+                        live = (sd_s > nf) & (sd_a > nf) & (sd_a > 0) & ~std_floored(sd_a, sd_s)
                         ratio = np.where(live, np.maximum(sd_s, sd_a) / np.maximum(np.minimum(sd_s, sd_a), 1e-12), 1.0)
                         shift = np.where(live, np.abs(actual["mean"] - stored["mean"]) / np.maximum(sd_s, 1e-12), 0.0)
                         # ...but only in the direction sampling cannot explain.
@@ -408,6 +430,8 @@ class StatsDriftCheck(Check):
                                  cfg.stats_std_fail, np.maximum(stored["std"], 1e-12))):
                             gap = np.maximum(np.maximum(lo - st, st - hi), 0.0) / denom
                             gap = np.where(live_d & np.isfinite(gap), gap, 0.0)
+                            if kind == "std":
+                                gap = np.where(std_floored(actual["std"], stored["std"]), 0.0, gap)
                             # a stored value ABOVE the interval (std) or anywhere
                             # outside it (mean) is what a sample that missed the
                             # dataset's spread produces: excused, like the gross

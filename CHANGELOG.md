@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- A report whose checks could not look at the data (no `action` column, a crashed check, no decodable video frame) is now "partial, not ranked" instead of showing a score such as 100. Report JSON adds `partial` and `unchecked`.
+- `dropped-frames` no longer calls a video segment short or long when the rows are stamped at a different rate than the declared fps and the segment spans the same time.
+- `calibration-drift` gives no verdict on a barely commanded channel that sits next to its command.
+- `stats-drift` no longer scores a protective 0.001 std floor on a near-constant channel as drift.
+
 ## 0.2.1
 
 - MCAP: rigs that publish per-arm measured and desired joint states under mirrored left/right topics now load: both arms join into one state and one action vector, desired-state topics count as the command, and effort, wrench, pose and gripper topics are no longer mistaken for the joint state. Found on a real public dual-arm MCAP; test added.

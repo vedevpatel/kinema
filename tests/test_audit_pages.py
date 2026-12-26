@@ -420,7 +420,7 @@ def test_render_site_matches_write(tmp_path):
 
 
 def _board_links(index_html: str) -> list[str]:
-    rows = re.findall(r"<tr><td>\d+</td><td>(.*?)</td>", index_html)
+    rows = re.findall(r"<tr><td>(?:\d+|-)</td><td>(.*?)</td>", index_html)
     return [re.findall(r"href='([^']+)'", r) for r in rows]
 
 

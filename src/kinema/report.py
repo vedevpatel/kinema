@@ -140,6 +140,28 @@ def flagged_episodes(result: CheckResult) -> set[int]:
     return out
 
 
+# Skip reasons that mean a check could not look at the data, as opposed to
+# having nothing to judge (no video requested, no reward column). A report with
+# any of these is partial: its score is not comparable and is never ranked.
+_BLIND_SKIPS = ("action column missing", "check crashed", "no frames could be decoded")
+
+
+def unchecked_from_skips(skips: Iterable[tuple[str, str]]) -> list[str]:
+    """Check ids, from (check_id, skip_reason) pairs, that could not look."""
+    return [cid for cid, reason in skips
+            if isinstance(reason, str) and reason.startswith(_BLIND_SKIPS)]
+
+
+def unchecked_in_dict(d: Mapping[str, Any]) -> list[str]:
+    """unchecked_from_skips for a stored report, old or new."""
+    checks = d.get("checks")
+    if not isinstance(checks, list):  # stored boards can hold anything
+        return []
+    return unchecked_from_skips(
+        (str(c.get("id", "")), c.get("skip_reason", ""))
+        for c in checks if isinstance(c, dict) and c.get("verdict") == "SKIP")
+
+
 def check_charges(
     verdicts: Iterable[tuple[str, str]],
     episodes: Mapping[str, set[int]] | None = None,
@@ -244,6 +266,8 @@ def rescore_report_dict(d: dict[str, Any]) -> dict[str, Any]:
     episodes = {c["id"]: flagged_episodes(_result_from_dict(c)) for c in checks}
     d["score"] = score_from_verdicts(verdicts, episodes)
     d["score_model"] = SCORE_MODEL
+    d["unchecked"] = unchecked_in_dict(d)
+    d["partial"] = bool(d["unchecked"])
     charges = check_charges(verdicts, episodes)
     for c in checks:
         c["weight"], c["weight_basis"] = warn_weight(c["id"])
@@ -283,6 +307,11 @@ class DatasetReport:
     @property
     def score(self) -> int:
         return score_from_verdicts(*self._verdicts_and_episodes())
+
+    @property
+    def unchecked(self) -> list[str]:
+        return unchecked_from_skips(
+            (r.check_id, r.skip_reason) for r in self.results if r.skipped)
 
     def counts(self) -> dict[str, int]:
         out = {"fail": 0, "warn": 0, "info": 0}
@@ -325,7 +354,11 @@ def render_console(report: DatasetReport, console=None, max_findings: int = 12) 
     console = console or Console()
     c = report.counts()
     console.print()
-    console.print(f"[bold]{report.source}[/bold]  health score [bold]{report.score}/100[/bold]")
+    if report.unchecked:
+        console.print(f"[bold]{report.source}[/bold]  health score [bold yellow]partial, not ranked[/bold yellow]")
+        console.print(f"[yellow]did not run: {', '.join(report.unchecked)}[/yellow]")
+    else:
+        console.print(f"[bold]{report.source}[/bold]  health score [bold]{report.score}/100[/bold]")
     console.print(
         f"format {report.format_version} | {report.episodes} episodes | "
         f"{report.frames} frames | fps {report.fps or '?'}"
@@ -377,8 +410,9 @@ def render_markdown(report: DatasetReport) -> str:
     lines = [
         f"### Dataset QA: `{report.source}`",
         "",
-        f"**Health score: {report.score}/100** - "
-        f"{c['fail']} fail, {c['warn']} warn, {c['info']} info",
+        (f"**Health score: partial, not ranked** (did not run: {', '.join(report.unchecked)}) - "
+         if report.unchecked else f"**Health score: {report.score}/100** - ")
+        + f"{c['fail']} fail, {c['warn']} warn, {c['info']} info",
         "",
         f"format `{report.format_version}` | {report.episodes} episodes | "
         f"{report.frames} frames | fps {report.fps or '?'}",
@@ -415,6 +449,8 @@ def report_to_dict(report: DatasetReport) -> dict[str, Any]:
         "video_audited": report.video_audited,
         "score": report.score,
         "score_model": SCORE_MODEL,
+        "partial": bool(report.unchecked),
+        "unchecked": report.unchecked,
         "verdict": _MARK[report.verdict],
         "checks": [
             {
