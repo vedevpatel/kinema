@@ -6,57 +6,65 @@
   "fps": 15.0,
   "truncated": false,
   "video_audited": 5,
-  "score": 69,
+  "score": 88,
   "score_model": "tiered-v3",
-  "verdict": "FAIL",
+  "partial": false,
+  "unchecked": [],
+  "unread_columns": [],
+  "verdict": "WARN",
   "checks": [
     {
       "id": "stats-drift",
       "title": "Stats drift (stored normalization stats vs actual data)",
-      "verdict": "FAIL",
+      "verdict": "WARN",
       "weight": 6,
       "weight_basis": "measured",
-      "summary": "worst error 4.0x the FAIL threshold",
+      "summary": "worst error 0.3x the FAIL threshold",
       "skipped": false,
       "skip_reason": "",
-      "details": {
-        "robustness": {
-          "probed": [
-            "unit-milli",
-            "unit-kilo",
-            "order-reversed"
-          ]
-        }
-      },
+      "details": {},
       "findings": [
         {
-          "severity": "WARN",
-          "message": "observation.state.std: meta/stats.json is off by 99.0% on dim 4 (stored 0.001, data 1.04136e-05). Normalization at training and inference will disagree.",
+          "severity": "INFO",
+          "message": "observation.state: 3 near-constant dim(s) stored with a protective minimum std of 0.001 - not scored as drift",
           "episode_index": null,
           "details": {
             "feature": "observation.state",
-            "stat": "std",
-            "dim": 4,
-            "error": 0.9895864434788382,
-            "unit": "relative",
-            "reference": "meta/stats.json"
+            "dims": [
+              0,
+              1,
+              4
+            ]
           }
         },
         {
-          "severity": "FAIL",
-          "message": "action.std: meta/stats.json is off by 98.5% on dim 4 (stored 0.001, data 1.47267e-05). Normalization at training and inference will disagree. Stored std is 67.9x the real one: the loss on this action dim is down-weighted ~4611x.",
+          "severity": "INFO",
+          "message": "action: 3 near-constant dim(s) stored with a protective minimum std of 0.001 - not scored as drift",
+          "episode_index": null,
+          "details": {
+            "feature": "action",
+            "dims": [
+              0,
+              2,
+              4
+            ]
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "action.std: meta/stats.json is off by 6.4% on dim 1 (stored 0.00278015, data 0.00260224). Normalization at training and inference will disagree.",
           "episode_index": null,
           "details": {
             "feature": "action",
             "stat": "std",
-            "dim": 4,
-            "error": 0.9852732767246917,
+            "dim": 1,
+            "error": 0.06399321783431637,
             "unit": "relative",
             "reference": "meta/stats.json"
           }
         }
       ],
-      "charge": 25
+      "charge": 6
     },
     {
       "id": "timestamp-grid",
@@ -175,15 +183,7 @@
       "summary": "1/54 episodes flagged; worst 21% idle",
       "skipped": false,
       "skip_reason": "",
-      "details": {
-        "robustness": {
-          "probed": [
-            "unit-milli",
-            "unit-kilo",
-            "order-reversed"
-          ]
-        }
-      },
+      "details": {},
       "findings": [
         {
           "severity": "WARN",

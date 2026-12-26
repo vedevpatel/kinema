@@ -8,42 +8,35 @@
   "video_audited": 5,
   "score": 63,
   "score_model": "tiered-v3",
+  "partial": false,
+  "unchecked": [],
+  "unread_columns": [],
   "verdict": "FAIL",
   "checks": [
     {
       "id": "stats-drift",
       "title": "Stats drift (stored normalization stats vs actual data)",
-      "verdict": "WARN",
+      "verdict": "INFO",
       "weight": 6,
       "weight_basis": "measured",
-      "summary": "worst error 3.9x the FAIL threshold",
+      "summary": "data matches the stored stats (worst 1% of the FAIL threshold)",
       "skipped": false,
       "skip_reason": "",
-      "details": {
-        "robustness": {
-          "probed": [
-            "unit-milli",
-            "unit-kilo",
-            "order-reversed"
-          ]
-        }
-      },
+      "details": {},
       "findings": [
         {
-          "severity": "WARN",
-          "message": "observation.state.std: meta/stats.json is off by 97.5% on dim 11 (stored 0.001, data 2.52776e-05). Normalization at training and inference will disagree.",
+          "severity": "INFO",
+          "message": "observation.state: 1 near-constant dim(s) stored with a protective minimum std of 0.001 - not scored as drift",
           "episode_index": null,
           "details": {
             "feature": "observation.state",
-            "stat": "std",
-            "dim": 11,
-            "error": 0.9747224654691566,
-            "unit": "relative",
-            "reference": "meta/stats.json"
+            "dims": [
+              11
+            ]
           }
         }
       ],
-      "charge": 6
+      "charge": 0
     },
     {
       "id": "timestamp-grid",
@@ -188,13 +181,6 @@
         "compared_deltas": [],
         "excluded_joints": {
           "11": "no motion"
-        },
-        "robustness": {
-          "probed": [
-            "unit-milli",
-            "unit-kilo",
-            "order-reversed"
-          ]
         }
       },
       "findings": [
@@ -471,10 +457,10 @@
     {
       "id": "action-saturation",
       "title": "Action saturation (commands clipped at the limits)",
-      "verdict": "INFO",
+      "verdict": "WARN",
       "weight": 6,
       "weight_basis": "measured",
-      "summary": "1 dim(s) saturated [published as INFO: held for review - more than 10 new action-saturation WARN/FAIL verdicts this run]",
+      "summary": "1 dim(s) saturated",
       "skipped": false,
       "skip_reason": "",
       "details": {
@@ -483,14 +469,13 @@
             "unit-milli",
             "unit-kilo",
             "order-reversed"
-          ],
-          "held": true
+          ]
         }
       },
       "findings": [
         {
-          "severity": "INFO",
-          "message": "action dim 6 (right.joint1): 5.7% of commands during motion are pinned at exactly its min (-0.00613592) - clipped commands the policy will imitate [published as INFO: held for review - more than 10 new action-saturation WARN/FAIL verdicts this run]",
+          "severity": "WARN",
+          "message": "action dim 6 (right.joint1): 5.7% of commands during motion are pinned at exactly its min (-0.00613592) - clipped commands the policy will imitate",
           "episode_index": null,
           "details": {
             "dim": 6,
@@ -499,7 +484,7 @@
           }
         }
       ],
-      "charge": 0
+      "charge": 6
     },
     {
       "id": "nan-and-normalization",
@@ -1015,10 +1000,6 @@
           "observation.images.rgb.camera2": 0.0,
           "observation.images.rgb.camera3": 0.0010758463541666666,
           "observation.images.rgb.camera4": 0.0002848307291666667
-        },
-        "robustness": {
-          "probed": [],
-          "skipped": "not probed"
         }
       },
       "findings": [
