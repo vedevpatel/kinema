@@ -17,6 +17,7 @@ import argparse
 import json
 import os
 import sys
+from pathlib import Path
 
 from kinema import __version__
 from kinema.checks import ALL_CHECKS, CheckConfig, Severity, load_config_overrides
@@ -243,18 +244,32 @@ def _report(args) -> int:
 def _fix(args) -> int:
     from kinema.fix import fix_stats, render
 
+    report = None
     try:
+        report_path = None if args.json in (None, "-") else Path(args.json).expanduser()
+        if report_path is not None:
+            source = Path(args.source.strip()).expanduser()
+            if (not args.source.strip().startswith("hf://") and source.exists()
+                    and (report_path.resolve() == source.resolve()
+                         or source.resolve() in report_path.resolve().parents)):
+                raise DatasetError("the JSON report must be outside the source dataset")
+            if report_path.exists() or report_path.is_symlink():
+                raise DatasetError("the JSON report path already exists; give a new file")
+            if not report_path.parent.is_dir():
+                raise DatasetError("the JSON report's parent directory must exist")
         report = fix_stats(args.source, args.output, dry_run=args.dry_run)
+        if args.json is not None:
+            payload = json.dumps(report.to_dict(), indent=2, allow_nan=False)
+            if report_path is None:
+                print(payload)
+            else:
+                with report_path.open("x") as f:
+                    f.write(payload + "\n")
     except (DatasetError, OSError, ValueError) as e:
-        print(f"error: {e}", file=sys.stderr)
+        suffix = (f" (copy already written to {report.output})"
+                  if report is not None and report.output else "")
+        print(f"error: {e}{suffix}", file=sys.stderr)
         return 2
-    if args.json is not None:
-        payload = json.dumps(report.to_dict(), indent=2)
-        if args.json == "-":
-            print(payload)
-        else:
-            with open(args.json, "w") as f:
-                f.write(payload + "\n")
     if args.json != "-":
         print(render(report))
     return 0 if report.ok else 1

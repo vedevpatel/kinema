@@ -148,7 +148,8 @@ def test_nan_feature_is_left_alone_and_reported(tmp_path, capsys):
         assert stats_of(tmp_path / "out")[feature] == stats_of(src)[feature]
 
 
-def test_v21_per_episode_jsonl(tmp_path):
+@pytest.mark.parametrize("missing_stats", [False, True])
+def test_v21_per_episode_jsonl(tmp_path, missing_stats):
     root = tmp_path / "v21"
     (root / "meta").mkdir(parents=True)
     (root / "data" / "chunk-000").mkdir(parents=True)
@@ -169,13 +170,121 @@ def test_v21_per_episode_jsonl(tmp_path):
     feature = {"dtype": "float64", "shape": [2], "names": None}
     (root / "meta" / "info.json").write_text(json.dumps(
         {"codebase_version": "v2.1", "fps": 10, "features": {"observation.state": feature, "action": feature}}))
+    if missing_stats:
+        stats[0]["stats"].pop("action")
     for name, rows in (("episodes", episodes), ("episodes_stats", stats)):
         (root / "meta" / f"{name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
 
     report = fix_stats(str(root), str(tmp_path / "out"))
-    assert report.ok and report.episodes_changed == 1
+    assert report.ok is not missing_stats and report.episodes_changed == 1
+    assert bool(report.unfixed) is missing_stats
     assert not (tmp_path / "out" / "meta" / "stats.json").exists()
     fixed = [json.loads(line) for line in (tmp_path / "out" / "meta" / "episodes_stats.jsonl").read_text().splitlines()]
     assert fixed[0] == stats[0] and fixed[2] == stats[2]
     x = np.array(pq.read_table(root / "data" / "chunk-000" / "episode_000001.parquet").column("action").to_pylist())
     np.testing.assert_allclose(fixed[1]["stats"]["action"]["mean"], x.mean(axis=0))
+
+
+@pytest.mark.parametrize("mode", ["dry-run", "copy"])
+@pytest.mark.parametrize("filename", ["meta/stats.json", "new.json"])
+def test_report_destination_cannot_change_source(tmp_path, mode, filename):
+    src = make_dataset(tmp_path / "src", defects=["stats-drift"])
+    before = digest(src)
+    out = tmp_path / "out"
+    args = ["--dry-run"] if mode == "dry-run" else ["--output", str(out)]
+    assert main(["fix", str(src), *args, "--json", str(src / filename)]) == 2
+    assert digest(src) == before
+    assert not out.exists()
+
+
+def test_report_never_replaces_an_existing_file(tmp_path):
+    src = make_dataset(tmp_path / "src")
+    summary = tmp_path / "report.json"
+    summary.write_text("existing report")
+    assert main(["fix", str(src), "--dry-run", "--json", str(summary)]) == 2
+    assert summary.read_text() == "existing report"
+
+
+def test_repeated_frame_id_is_not_a_complete_episode(tmp_path):
+    src = make_dataset(tmp_path / "src")
+    idx = pq.read_table(src / DATA).column("frame_index").to_pylist()
+    idx[1] = idx[0]
+    set_column(src / DATA, "frame_index", idx)
+    before = digest(src)
+    with pytest.raises(DatasetError, match="missing, duplicate or invalid frame indices"):
+        fix_stats(str(src), str(tmp_path / "out"))
+    assert not (tmp_path / "out").exists()
+    assert digest(src) == before
+
+
+def test_info_count_disagreement_refuses(tmp_path):
+    src = make_dataset(tmp_path / "src")
+    path = src / "meta" / "info.json"
+    info = json.loads(path.read_text())
+    info["total_frames"] += 1
+    path.write_text(json.dumps(info))
+    with pytest.raises(DatasetError, match="total_frames disagrees"):
+        fix_stats(str(src), str(tmp_path / "out"))
+    assert not (tmp_path / "out").exists()
+
+
+def test_stats_can_repair_a_nonfinite_count_with_strict_json_report(tmp_path):
+    src = make_dataset(tmp_path / "src")
+    stats = stats_of(src)
+    stats["action"]["count"] = [float("nan")]
+    (src / "meta" / "stats.json").write_text(json.dumps(stats))
+    out = tmp_path / "out"
+    report_path = tmp_path / "result.json"
+    assert main(["fix", str(src), "--output", str(out), "--json", str(report_path)]) == 0
+    assert stats_of(out)["action"]["count"] == [len(frames(src, "action"))]
+    assert "NaN" not in report_path.read_text()
+
+
+def test_low_memory_budget_refuses_without_publishing(tmp_path, monkeypatch):
+    src = make_dataset(tmp_path / "src")
+    monkeypatch.setenv("KINEMA_FRAME_BUDGET_BYTES", "10")
+    with pytest.raises(DatasetError, match="estimated stats repair memory"):
+        fix_stats(str(src), str(tmp_path / "out"))
+    assert not (tmp_path / "out").exists()
+
+
+def test_parquet_scalar_count_keeps_schema_and_video_bytes(tmp_path):
+    src = make_dataset(tmp_path / "src")
+    table = pq.read_table(src / EPISODES)
+    col = "stats/action/count"
+    i = table.column_names.index(col)
+    count = [v[0] for v in table.column(col).to_pylist()]
+    count[1] -= 1
+    metadata = {b"test": b"kept"}
+    field = pa.field(col, pa.int64(), nullable=False, metadata=metadata)
+    table = table.set_column(i, field, pa.array(count)).replace_schema_metadata(metadata)
+    pq.write_table(table, src / EPISODES)
+    video = src / "videos" / "camera" / "file-000.mp4"
+    video.parent.mkdir(parents=True, exist_ok=True)
+    video.write_bytes(b"opaque video bytes; repair must not touch these")
+    out = tmp_path / "out"
+    assert fix_stats(str(src), str(out)).ok
+    repaired = pq.read_table(out / EPISODES)
+    assert repaired.schema.equals(table.schema, check_metadata=True)
+    assert repaired.column(col)[1].as_py() == count[1] + 1
+    assert (out / video.relative_to(src)).read_bytes() == video.read_bytes()
+    assert fix_stats(str(out), None, dry_run=True).episodes_changed == 0
+
+
+def test_exact_whole_dataset_quantiles_across_shards(tmp_path):
+    src = make_dataset(tmp_path / "src", shards=3, defects=["stats-drift"])
+    x = np.concatenate([np.array(pq.read_table(p).column("action").to_pylist())
+                        for p in sorted((src / "data").rglob("*.parquet"))])
+    stats = stats_of(src)
+    stats["action"]["q99"] = [123.0] * x.shape[1]
+    (src / "meta" / "stats.json").write_text(json.dumps(stats))
+    out = tmp_path / "out"
+    assert fix_stats(str(src), str(out)).ok
+    np.testing.assert_allclose(stats_of(out)["action"]["q99"], np.quantile(x, 0.99, axis=0))
+
+
+def test_repair_refuses_disagreement_between_episode_and_shard(tmp_path):
+    src = make_dataset(tmp_path / "src", shards=2, defects=["stale-file-pointer"])
+    with pytest.raises(DatasetError, match="does not hold the episodes assigned"):
+        fix_stats(str(src), str(tmp_path / "out"))
+    assert not (tmp_path / "out").exists()

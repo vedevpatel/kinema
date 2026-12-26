@@ -200,11 +200,16 @@ has stats, then runs `stats-drift` on the copy.
 - Image and video stats are not recomputed.
 - A Hub dataset is downloaded whole, videos included, so the copy is usable.
 - It refuses when frames are missing or do not match the metadata, and leaves a
-  feature as stored if its data holds NaN or inf.
+  feature as stored if its data holds NaN or inf. Missing per-episode stats
+  are reported, not filled in. The command refuses an estimated working set
+  over `KINEMA_FRAME_BUDGET_BYTES` (default 1 GiB). Use a machine with enough RAM
+  and scratch disk before raising the limit. The estimate is not a guarantee.
+- An optional `--json PATH` report must use a new file outside the source.
+  `--json` alone sends the report to stdout.
 
-Exit code 0: nothing left to fix (with `--dry-run`, the report was made). 1:
-something was left unfixed. 2: an error, and no copy was
-written.
+Exit code 0: no unresolved problems found (a dry run can still show planned
+changes). 1: something remains unfixed. 2: the command could not complete;
+if only writing the optional JSON report failed, the completed copy is kept.
 
 ## Tuning the thresholds
 
