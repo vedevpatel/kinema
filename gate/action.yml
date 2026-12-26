@@ -159,9 +159,12 @@ runs:
         if [ -f "$BASELINE" ]; then
           args+=(--baseline "$BASELINE")
         else
-          echo "No baseline at $BASELINE; recording one." >> gate_summary.md
+          echo "::warning title=kinema gate::No baseline at $BASELINE, so this run records one and passes. Commit it, or nothing is ever compared."
           args+=(--write-baseline "$BASELINE")
         fi
+
+        # an earlier gate step in this job must not speak for this one
+        rm -rf gate_summary.md gate_result.json gate_clips
 
         code=0
         kinema "${args[@]}" || code=$?
@@ -169,10 +172,10 @@ runs:
         # On a usage/load error (exit 2) the summary and result files may not
         # exist; still fail the step, just without summary output.
         [ -f gate_summary.md ] && cat gate_summary.md >> "$GITHUB_STEP_SUMMARY"
-        passed=$(python3 -c "import json;print(json.load(open('gate_result.json'))['passed'])" 2>/dev/null || echo error)
+        passed=$(python3 -c "import json;print(str(json.load(open('gate_result.json'))['passed']).lower())" 2>/dev/null || echo error)
         score=$(python3 -c "import json;print(json.load(open('gate_result.json'))['score'])" 2>/dev/null || echo unknown)
         # A run that only recorded a baseline is a pass for the PR.
-        [ "$passed" = "None" ] && passed=true
+        [ "$passed" = "none" ] && passed=true
         # unique per job, matrix leg and dataset, so repeated use never collides
         if ls gate_clips/*.mp4 >/dev/null 2>&1; then
           echo "artifact=kinema-gate-clips-${GITHUB_JOB}-${MATRIX_INDEX:-0}-$(printf '%s' "$DATASET" | cksum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
