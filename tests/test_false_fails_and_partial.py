@@ -10,6 +10,7 @@ import json
 import numpy as np
 import pytest
 
+from kinema.checks import timestamps
 from kinema.checks.base import CheckConfig, CheckResult, Finding, Severity
 from kinema.checks.calibration import CalibrationDriftCheck
 from kinema.checks.stats_drift import std_floored
@@ -68,12 +69,33 @@ def _shared_file(short: dict, rows: int = 90, fps: float = 30.0, n_eps: int = 3)
     ({0: 2}, "returns the next episode's frames, with no error", "fail"),
     ({2: 2}, "loading the rows past the segment end fails", "no error"),
     ({0: 2, 2: 2}, "with no error (1 of 2 episodes)", "frames, with no error"),
+    ({0: 1}, "returns the next episode's frames, with no error", "fail"),
+    ({2: 1}, "loading the rows past the segment end fails", "no error"),
 ])
 def test_short_segment_says_what_the_loader_does(short, says, never_says):
     res = _dropped(_shared_file(short))
     assert res.verdict == Severity.FAIL
     (message,) = [f.message for f in res.findings if f.severity == Severity.FAIL]
     assert says in message and never_says not in message
+
+
+def test_rows_stamped_slightly_fast_are_not_one_frame_short():
+    """1000 rows at 30.03 Hz span 999.0 frames of a declared 30 fps: the
+    rounding says one short, but every lookup still lands inside the segment."""
+    ctx = _shared_file({}, rows=1000)
+    ctx.timestamp = np.tile(np.arange(1000) / 30.03, 3)
+    ctx.video_segments = {ep: {"cam": (0, 0, ep * 1000 / 30.03, (ep + 1) * 1000 / 30.03)}
+                          for ep in range(3)}
+    assert DroppedFramesCheck().run(ctx, CheckConfig()).verdict < Severity.WARN
+
+
+@pytest.mark.parametrize("frames,fails", [(90, False), (89, True)])
+def test_one_frame_short_video_file_fails(monkeypatch, frames, fails):
+    ctx = _shared_file({})
+    ctx.video_segments, ctx.root = {}, "unused"
+    counted = {(ep, "cam"): frames for ep in range(3)}
+    monkeypatch.setattr(timestamps, "count_video_frames", lambda _: (counted, []))
+    assert (DroppedFramesCheck().run(ctx, CheckConfig()).verdict == Severity.FAIL) == fails
 
 
 def _calib(scale: float, offset: float, joint_scale: float = 1.0):

@@ -327,7 +327,11 @@ Knobs: `grid_warn_frac` (0.10, as a fraction of the frame period).
 
 `frame_index` gaps, episode lengths in the metadata vs rows in the data, and
 v3 video segments vs data. A metadata lie here blocks training outright, so
-mismatches are FAIL. Data files that cannot be read - corrupt pages, or a
+mismatches are FAIL. A video segment (or file) one frame short counts too:
+LeRobot reads the last row at the segment end, which is the next episode's
+first frame, with no error. It is not flagged when the last row's timestamp
+still lands inside the segment (rows stamped slightly faster than the
+declared fps). Data files that cannot be read - corrupt pages, or a
 file the Hub itself cannot serve - are a FAIL naming the files; the rest of
 the dataset is still audited.
 

@@ -22,9 +22,18 @@ a real file: torchcodec raises IndexError, pyav raises FrameTimestampError.
 That is the decoder call, not a full dataset item; none of the audited
 episodes is last in its file.
 
-Not tested: whether rows before the segment end are also shifted, a short
-segment with a single missing frame (kinema does not flag those), other
+Not tested: whether rows before the segment end are also shifted, other
 LeRobot releases, and any effect on training.
+
+## Exactly one frame short
+
+`one_frame.py`, mvdelibas/tr-lerobot-v1 (revision in probe.py), camera ust,
+episodes 1259, 1462 and 1468, LeRobot 0.7.1: each segment holds one frame
+fewer than the episode has rows, and the frames counted in the MP4 agree.
+With both torchcodec and pyav the last row returns the next episode's first
+frame, pixel-identical, with no error.
+
+    python one_frame.py mvdelibas/tr-lerobot-v1 be24e464d8a1e9d5a7365ecfba4bd81b230277c8 observation.images.ust 1259,1462,1468 torchcodec
 
 Run: `python probe.py {mv|rt|lt} {torchcodec|pyav}` with
 `lerobot[dataset]==0.7.1 torch==2.10.0 torchcodec==0.10.0 av==15.1.0`.
