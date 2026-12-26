@@ -77,6 +77,7 @@ def _audit(args) -> DatasetReport | None:
     args._ctx = ctx  # the gate's clip step reuses the loaded dataset
     report = DatasetReport(
         unread_columns=ctx.unread_columns,
+        frames_without_command=ctx.frames_without_command,
         source=args.source,
         format_version=ctx.format_version,
         episodes=ctx.total_episodes,

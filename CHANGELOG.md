@@ -3,6 +3,9 @@
 ## Unreleased
 
 - `timestamp-grid` now says the declared fps is wrong when an episode is evenly stamped at another rate (it used to read as "off the grid"). On a sampled v3.0 audit it also counts, from the metadata, every episode whose video segments fit that rate (lerobot/FineART: 597 episodes at 90 Hz, declared 30).
+- `calibration-drift` no longer compares position with a two-value open/close command that the joint follows at one end and stops short of at the other, which FAILed hands that work. A two-value command offset equally at both ends is still reported.
+- `stuck-actuator` now reports a follower joint that never moves when joint names are generic (every HDF5 source), as long as most other joints follow their commands. A joint stuck in only some episodes is also found.
+- Capped HDF5 / MCAP audits are marked as a loaded subset. MCAP frames left out for lack of a fresh command are counted, and above 5% the report is partial. Running only some checks (MCP `run_checks`) is partial too.
 - `dropped-frames` now FAILs a video segment or file that is exactly one frame short. It used to allow one, though LeRobot returns the next episode's first frame for that last row with no error. Rows stamped slightly faster than the declared fps, whose last lookup still lands inside the segment, are not flagged.
 
 ## 0.3.0

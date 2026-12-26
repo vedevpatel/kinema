@@ -148,6 +148,16 @@ _BLIND_SKIPS = ("action column missing", "check crashed", "no frames could be de
 
 # listed among the unchecked when some action columns were never read
 _UNREAD = "unread-action-columns"
+_DROPPED = "frames-without-a-command"
+_NOT_RUN = "checks-not-selected"
+# a few frames before the first command are normal; beyond this share the
+# score speaks for too little of the recording
+_DROPPED_SHARE = 0.05
+
+
+def _too_many_dropped(dropped, kept) -> bool:
+    return isinstance(dropped, int) and isinstance(kept, int) and dropped > 0 \
+        and dropped > _DROPPED_SHARE * (dropped + kept)
 
 
 def unchecked_from_skips(skips: Iterable[tuple[str, str]]) -> list[str]:
@@ -162,6 +172,10 @@ def unchecked_in_dict(d: Mapping[str, Any]) -> list[str]:
     if not isinstance(checks, list):  # stored boards can hold anything
         return []
     unread = [_UNREAD] if d.get("unread_columns") else []
+    if _too_many_dropped(d.get("frames_without_command"), d.get("frames")):
+        unread.append(_DROPPED)
+    if d.get("checks_not_run"):
+        unread.append(_NOT_RUN)
     return unread + unchecked_from_skips(
         (str(c.get("id", "")), c.get("skip_reason", ""))
         for c in checks if isinstance(c, dict) and c.get("verdict") == "SKIP")
@@ -295,6 +309,8 @@ class DatasetReport:
     video_audited: int = 0
     # action columns outside the audit (split layouts): the report is partial
     unread_columns: list[str] = field(default_factory=list)
+    frames_without_command: int = 0  # left out of an MCAP audit
+    checks_not_run: list[str] = field(default_factory=list)  # caller ran a subset
 
     @property
     def verdict(self) -> Severity:
@@ -317,7 +333,12 @@ class DatasetReport:
 
     @property
     def unchecked(self) -> list[str]:
-        return ([_UNREAD] if self.unread_columns else []) + unchecked_from_skips(
+        extra = [_UNREAD] if self.unread_columns else []
+        if _too_many_dropped(self.frames_without_command, self.frames):
+            extra.append(_DROPPED)
+        if self.checks_not_run:
+            extra.append(_NOT_RUN)
+        return extra + unchecked_from_skips(
             (r.check_id, r.skip_reason) for r in self.results if r.skipped)
 
     def counts(self) -> dict[str, int]:
@@ -347,6 +368,11 @@ _MARK = {
     Severity.FAIL: "FAIL",
     Severity.SKIP: "SKIP",
 }
+
+
+def _dropped_note(report: DatasetReport) -> str:
+    return (f"{report.frames_without_command} frame(s) had no fresh command and were "
+            "not audited")
 
 
 def verdict_label(sev: Severity) -> str:
@@ -402,6 +428,8 @@ def render_console(report: DatasetReport, console=None, max_findings: int = 12) 
             console.print(f"  [{_STYLE[f.severity]}]{_MARK[f.severity]}[/{_STYLE[f.severity]}] {f.message}")
             shown += 1
 
+    if report.frames_without_command:
+        console.print(f"[yellow]{_dropped_note(report)}[/yellow]")
     remaining = sum(len(x.findings) for x in report.results if not x.skipped) - shown
     if remaining > 0:
         console.print(f"  [dim]... {remaining} more findings (use --json)[/dim]")
@@ -424,6 +452,9 @@ def render_markdown(report: DatasetReport) -> str:
         f"format `{report.format_version}` | {report.episodes} episodes | "
         f"{report.frames} frames | fps {report.fps or '?'}",
         "",
+        *([_dropped_note(report), ""] if report.frames_without_command else []),
+        *(["Loaded subset of episodes (--max-episodes); the rest were not checked.", ""]
+          if report.truncated else []),
         "| check | verdict | summary |",
         "|---|---|---|",
     ]
@@ -459,6 +490,8 @@ def report_to_dict(report: DatasetReport) -> dict[str, Any]:
         "partial": bool(report.unchecked),
         "unchecked": report.unchecked,
         "unread_columns": report.unread_columns,
+        "frames_without_command": report.frames_without_command,
+        "checks_not_run": report.checks_not_run,
         "verdict": _MARK[report.verdict],
         "checks": [
             {
@@ -503,6 +536,8 @@ def report_from_dict(d: dict[str, Any]) -> DatasetReport:
         truncated=d.get("truncated", False),
         video_audited=int(d.get("video_audited") or 0),
         unread_columns=list(d.get("unread_columns") or []),
+        frames_without_command=int(d.get("frames_without_command") or 0),
+        checks_not_run=list(d.get("checks_not_run") or []),
     )
     for cdict in d.get("checks", []):
         rep.results.append(_result_from_dict(cdict))
