@@ -283,6 +283,9 @@ class DatasetContext:
     unreadable_files: list = field(default_factory=list)  # [(relpath, error)]
     # v3: episode -> camera -> (chunk_index, file_index, from_s, to_s)
     video_segments: dict = field(default_factory=dict, repr=False)
+    # episode -> catalogued length for EVERY episode in the metadata, kept
+    # when the frame data is sampled (``episodes`` is cut down to the sample)
+    catalogue_lengths: dict = field(default_factory=dict, repr=False)
     _row_slices: dict = field(default_factory=dict, repr=False)
     _meta_index: dict = field(default_factory=dict, repr=False)
 
@@ -893,6 +896,7 @@ def load_dataset(
     version = str(info.get("codebase_version", "unknown"))
 
     episodes = _load_episode_meta(root)
+    catalogue_lengths = {e.index: e.length for e in episodes}
     counts: dict[int, int] = {}
     for e in episodes:
         counts[e.index] = counts.get(e.index, 0) + 1
@@ -1300,6 +1304,7 @@ def load_dataset(
         duplicate_episode_ids=duplicate_ids,
         episode_ids_by_position=[int(x) for x in remap] if remap is not None else None,
         video_segments=_load_video_segments(root),
+        catalogue_lengths=catalogue_lengths,
         present_columns=frozenset(seen),
         null_counts={k: v for k, v in nulls.items() if v},
         unreadable_files=unreadable,

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `timestamp-grid` now says the declared fps is wrong when an episode is evenly stamped at another rate (it used to read as "off the grid"). On a sampled v3.0 audit it also counts, from the metadata, every episode whose video segments fit that rate (lerobot/FineART: 597 episodes at 90 Hz, declared 30).
 - `dropped-frames` now FAILs a video segment or file that is exactly one frame short. It used to allow one, though LeRobot returns the next episode's first frame for that last row with no error. Rows stamped slightly faster than the declared fps, whose last lookup still lands inside the segment, are not flagged.
 
 ## 0.3.0

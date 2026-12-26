@@ -32,6 +32,58 @@ _SPACING_SCOPE = (
 )
 
 
+# a catalogued episode counts as running at a measured rate when its rows,
+# spread over its video segment, come within this fraction of that rate
+_RATE_MATCH_FRAC = 0.05
+
+
+def _catalogued_at_rate(ctx, rate: float) -> list[int]:
+    """Every catalogued episode whose video segments, on all cameras, last as
+    long as its rows would at ``rate`` Hz. Metadata only, so it covers the
+    episodes a sampled audit never loaded. On its own this cannot tell a
+    wrong rate from a short video, so call it only for a rate that the row
+    timestamps of a loaded episode have shown."""
+    out = []
+    segments = getattr(ctx, "video_segments", None) or {}
+    for ep, length in (getattr(ctx, "catalogue_lengths", None) or {}).items():
+        cams = segments.get(ep)
+        if cams and all(t1 > t0 and abs(length / (t1 - t0) / rate - 1.0) <= _RATE_MATCH_FRAC
+                        for _, _, t0, t1 in cams.values()):
+            out.append(int(ep))
+    return sorted(out)
+
+
+def _off_rate_finding(ctx, check_id: str, off: list[tuple[int, float]]) -> Finding:
+    """One WARN for the loaded episodes stamped evenly at another rate."""
+    fps = ctx.fps
+    groups: dict[int, list[tuple[int, float]]] = {}
+    for ep, rate in off:
+        groups.setdefault(round(rate), []).append((ep, rate))
+    parts, catalogued = [], {}
+    for hz, seen in sorted(groups.items(), key=lambda g: -len(g[1])):
+        eps = [e for e, _ in seen]
+        ex = ", ".join(str(e) for e in eps[:5])
+        part = (f"{len(eps)} of the loaded episode(s) recorded at about {hz} Hz "
+                f"(episode(s) {ex}{', ...' if len(eps) > 5 else ''}), so a 1 s window "
+                f"there covers {fps / float(np.median([r for _, r in seen])):.2f} s")
+        matches = _catalogued_at_rate(ctx, float(np.median([r for _, r in seen])))
+        if len(matches) > len(eps):
+            part += (f"; {len(matches)} of {len(ctx.catalogue_lengths)} episodes in the "
+                     f"metadata have video segments that fit {hz} Hz (rows of the unloaded "
+                     "ones were not read)")
+            catalogued[str(hz)] = matches
+        parts.append(part)
+    return Finding(
+        check_id, Severity.WARN,
+        f"declared {fps:g} fps is wrong for some episodes: " + ". ".join(parts)
+        + ". LeRobot turns delta_timestamps into row offsets with the declared fps, so "
+          "training mixes time steps. Fix: resample those episodes (rows and video) to "
+          f"{fps:g} fps, or move them to their own dataset. " + _SPACING_SCOPE,
+        details={"episodes": [e for e, _ in off], "declared_fps": fps,
+                 "rates_hz": sorted(groups), "catalogue_episodes": catalogued},
+    )
+
+
 class TimestampGridCheck(Check):
     id = "timestamp-grid"
     title = "Timestamp grid (spacing, monotonic, start at 0)"
@@ -75,6 +127,7 @@ class TimestampGridCheck(Check):
         flagged: set[int] = set()
         offset_eps: list[tuple[int, float, float]] = []  # (episode, start, max |t|)
         jitter_eps: list[tuple[int, float, int]] = []  # (episode, jitter, gaps)
+        off_rate: list[tuple[int, float]] = []  # (episode, Hz): even, wrong rate
         collapse_eps: list[tuple[int, int, int]] = []  # (episode, lost pairs, rows)
         for ep in ctx.episode_ids():
             rows = ctx.rows_for(ep)
@@ -109,13 +162,22 @@ class TimestampGridCheck(Check):
             gaps = int((d > 1.5 * period).sum())
             if jit > worst_jit:
                 worst_jit, worst_ep = jit, ep
-            if jit > cfg.grid_warn_frac:
+            step = float(np.median(d))
+            if (abs(step * fps - 1.0) > cfg.grid_warn_frac
+                    and float(np.abs(d - step).max()) <= cfg.grid_warn_frac * step):
+                # evenly spaced, at another rate: a wrong fps, not jitter or
+                # dropped frames
+                flagged.add(ep)
+                off_rate.append((ep, 1.0 / step))
+            elif jit > cfg.grid_warn_frac:
                 flagged.add(ep)
                 jitter_eps.append((ep, jit, gaps))
             elif jit * period > _LEROBOT_TOLERANCE_S:
                 # below the WARN line (small, routine jitter) but above what
                 # LeRobot accepts by default: worth knowing before training
                 loose_eps.append((ep, jit))
+        if off_rate:
+            res.findings.append(_off_rate_finding(ctx, self.id, off_rate))
         if loose_eps and not jitter_eps:
             worst_l = max(j for _, j in loose_eps)
             res.findings.append(Finding(
@@ -194,6 +256,7 @@ class TimestampGridCheck(Check):
             res.summary = (
                 f"{len(flagged)}/{ctx.total_episodes} episodes flagged; worst spacing deviation "
                 f"{worst_jit:.0%} of a period (episode {worst_ep})"
+                + (f"; {len(off_rate)} at another rate than {fps:g} fps" if off_rate else "")
                 + (f"; {len(offset_eps)} not starting at 0" if offset_eps else "")
                 + (f"; {len(collapse_eps)} collapsing in float32" if collapse_eps else "")
             )
