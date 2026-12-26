@@ -271,7 +271,13 @@ def _vector(msg) -> np.ndarray | None:
 
 
 def _names(msg) -> list[str] | None:
-    n = msg.get("name") if isinstance(msg, dict) else getattr(msg, "name", None)
+    def get(k):
+        return msg.get(k) if isinstance(msg, dict) else getattr(msg, k, None)
+
+    # JointState says `name`; JointTrajectory (the usual command) `joint_names`
+    n = get("name")
+    if n is None or isinstance(n, str) and not n:
+        n = get("joint_names")
     if n is None or isinstance(n, (str, bytes)):
         return None
     try:
@@ -453,6 +459,9 @@ def _mcap_episodes(path: Path, max_episodes: int | None = None) -> tuple[list[Ra
             parts = [names.get(g) for g in group]
             if any(pn is None for pn in parts):
                 return None
+            flat = [n for pn in parts for n in (pn or [])]
+            if len(set(flat)) == len(flat):  # left/right arms already named apart
+                return flat
             return [f"{g.strip('/').replace('/', '.')}:{n}" for g, pn in zip(group, parts) for n in (pn or [])]
 
         st_names = _joined(st_topics) if st_topics else None

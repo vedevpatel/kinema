@@ -430,3 +430,27 @@ def test_dual_arm_rig_joins_left_and_right_and_skips_effort_topics(tmp_path):
     assert ctx.state.shape == (40, 6) and ctx.action.shape == (40, 6)
     assert np.allclose(ctx.state[:, :3], L) and np.allclose(ctx.state[:, 3:], R)
     assert np.allclose(ctx.action - ctx.state, 0.01)
+
+
+def test_mcap_trajectory_joint_names_are_read(tmp_path):
+    """JointTrajectory names its joints `joint_names`. They were ignored, so a
+    command listed in another order than the state sat in the wrong columns."""
+    rng = np.random.default_rng(5)
+    state = _traj(rng, 60, 2)
+    with open(tmp_path / "t.mcap", "wb") as fh:
+        w = mcap_writer.Writer(fh)
+        w.start()
+        js = w.register_schema(name="sensor_msgs/msg/JointState", encoding="jsonschema", data=b"{}")
+        jt = w.register_schema(name="trajectory_msgs/msg/JointTrajectory", encoding="jsonschema", data=b"{}")
+        st = w.register_channel(topic="/joint_states", message_encoding="json", schema_id=js)
+        cmd = w.register_channel(topic="/leader/joint_trajectory", message_encoding="json", schema_id=jt)
+        for i in range(60):
+            t = int(i * 0.01 * 1e9)
+            w.add_message(st, log_time=t, publish_time=t, data=json.dumps(
+                {"name": ["shoulder", "elbow"], "position": state[i].tolist()}).encode())
+            w.add_message(cmd, log_time=t, publish_time=t, data=json.dumps(
+                {"joint_names": ["elbow", "shoulder"], "points": [{"positions": state[i][::-1].tolist()}]}).encode())
+        w.finish()
+    ctx = load_dataset(str(tmp_path / "t.mcap"))
+    assert ctx.action_names == ["shoulder", "elbow"]
+    assert np.allclose(ctx.action, ctx.state)

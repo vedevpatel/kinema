@@ -3,6 +3,7 @@
 ## Unreleased
 
 - New `blank-video` check (with `--video`): FAILs a camera that is black for a whole episode, frozen while the robot moves, or has an undecodable video file; WARNs on partial cases. Frozen footage used to pass.
+- MCAP: `JointTrajectory` command topics now keep their `joint_names`. They were dropped, so joints listed in another order than the state were compared with the wrong joint, and action checks that pair by name did not run on two-arm recordings.
 - GitHub Action: new `video` input (default `false`) so the gate can decode video at all.
 
 ## 0.4.0
