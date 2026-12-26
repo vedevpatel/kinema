@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Gate: now fails when a check that ran for the baseline cannot run now (removed column, crash, nothing decodable, missing local videos, new unreadable action columns). `--allow-unchecked` turns this off; recording a baseline from a partial audit warns.
 - `dropped-frames` says what a short video segment does in LeRobot: the next episode's frames come back with no error, or the lookup fails when no episode follows in the file. It used to say the lookups fail.
@@ -10,6 +10,7 @@
 - `dropped-frames` no longer calls a video segment short or long when the rows are stamped at a different rate than the declared fps and the segment spans the same time.
 - `calibration-drift` gives no verdict on a barely commanded channel that sits next to its command.
 - `stats-drift` no longer scores a protective 0.001 std floor on a near-constant channel as drift.
+- Large audits use less memory: mapped frame pages are released and big duplicate-window indexes go to temporary files on disk (the README says how much space to allow). If that index fails, `kinema check` exits nonzero and still reports what it could compute.
 
 ## 0.2.1
 
