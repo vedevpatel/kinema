@@ -179,6 +179,33 @@ at inference, control-loop fps). Cause entries live in `src/kinema/causes.json` 
 adding a failure-mode cluster or a policy is a JSON edit, and a schema test keeps
 the map honest against the engine.
 
+## Repairing stale stats
+
+```bash
+kinema fix owner/name --dry-run             # what is wrong, nothing written
+kinema fix ./my-dataset --output ./my-dataset-fixed
+```
+
+`kinema fix` recomputes the stored stats from the frame data and writes them
+into a copy. The original is only read: the output must be a new or empty
+directory outside it, and nothing is uploaded. It covers `meta/stats.json` and
+the per-episode stats (LeRobot v2.1 and v3.0), for every numeric column that
+has stats, then runs `stats-drift` on the copy.
+
+- An entry is rewritten only when its mean, std, min, max or count is off by
+  enough to matter at the dataset's own scale. Quantiles alone never trigger a
+  rewrite, because converters estimate them differently. A rewritten entry gets
+  them recomputed with the rest.
+- A protective minimum std on a near-constant channel is kept.
+- Image and video stats are not recomputed.
+- A Hub dataset is downloaded whole, videos included, so the copy is usable.
+- It refuses when frames are missing or do not match the metadata, and leaves a
+  feature as stored if its data holds NaN or inf.
+
+Exit code 0: nothing left to fix (with `--dry-run`, the report was made). 1:
+something was left unfixed. 2: an error, and no copy was
+written.
+
 ## Tuning the thresholds
 
 Many numeric thresholds live in `CheckConfig` and can be overridden with a JSON
@@ -295,7 +322,7 @@ Setup and semantics: [docs/gate.md](docs/gate.md).
 
 ## Roadmap
 
-- Auto-fix suggestions with safe rewrites (stats recompute, idle trimming).
+- More safe rewrites in `kinema fix` (idle trimming; it recomputes stats today).
 
 ## Development
 

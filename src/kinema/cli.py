@@ -3,6 +3,7 @@
   <name> check DATASET [--policy pi0] [--video] [--max-episodes N] [--config PATH]
                       [--json [PATH]] [--markdown [PATH]] [--fail-on fail|warn]
   <name> report REPORT.json [--markdown [PATH]]
+  <name> fix DATASET --output DIR [--dry-run] [--json [PATH]]
   <name> synth PATH [--episodes N] [--defects a,b,c]
   <name> mcp
 
@@ -239,6 +240,26 @@ def _report(args) -> int:
     return 0
 
 
+def _fix(args) -> int:
+    from kinema.fix import fix_stats, render
+
+    try:
+        report = fix_stats(args.source, args.output, dry_run=args.dry_run)
+    except (DatasetError, OSError, ValueError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    if args.json is not None:
+        payload = json.dumps(report.to_dict(), indent=2)
+        if args.json == "-":
+            print(payload)
+        else:
+            with open(args.json, "w") as f:
+                f.write(payload + "\n")
+    if args.json != "-":
+        print(render(report))
+    return 0 if report.ok else 1
+
+
 def _synth(args) -> int:
     from kinema.fixtures.synth import make_dataset
 
@@ -293,6 +314,13 @@ def main(argv=None) -> int:
     p_report.add_argument("report_json")
     p_report.add_argument("--markdown", nargs="?", const="-", default=None)
     p_report.set_defaults(func=_report)
+
+    p_fix = sub.add_parser("fix", help="recompute stale normalization stats into a copy (the original is never edited)")
+    p_fix.add_argument("source", help="local LeRobot dir, .zip, or Hub repo id (owner/name)")
+    p_fix.add_argument("--output", "-o", default=None, help="new directory for the repaired copy (a Hub source is downloaded whole, videos included)")
+    p_fix.add_argument("--dry-run", action="store_true", help="say what would change; write no copy")
+    p_fix.add_argument("--json", nargs="?", const="-", default=None, help="write JSON summary (to PATH, or stdout)")
+    p_fix.set_defaults(func=_fix)
 
     p_synth = sub.add_parser("synth", help="write a synthetic demo dataset (optionally with injected defects)")
     p_synth.add_argument("path")
