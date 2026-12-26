@@ -174,7 +174,7 @@ def _registry() -> list[Check]:
     from kinema.checks.stats_drift import StatsDriftCheck
     from kinema.checks.stats_provenance import StatsF32FingerprintCheck
     from kinema.checks.timestamps import DroppedFramesCheck, TimestampGridCheck
-    from kinema.checks.visual import VisualQualityCheck
+    from kinema.checks.visual import BlankVideoCheck, VisualQualityCheck
 
     return [
         StatsDriftCheck(),
@@ -194,6 +194,7 @@ def _registry() -> list[Check]:
         TaskStringsCheck(),
         RewardDoneCheck(),
         VisualQualityCheck(),
+        BlankVideoCheck(),
         DeploymentReadinessCheck(),
         StatsF32FingerprintCheck(),
     ]

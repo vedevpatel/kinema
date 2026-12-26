@@ -42,7 +42,7 @@ def _frame(ep: int) -> np.ndarray:
     return img.astype(np.uint8)
 
 
-def _write_videos(root, frame_fn):
+def _write_videos(root, frame_fn, per_frame=False):
     cam = "observation.images.top"
     vid = root / "videos" / cam / "chunk-000" / "file-000.mp4"
     vid.parent.mkdir(parents=True)
@@ -52,8 +52,8 @@ def _write_videos(root, frame_fn):
         st.pix_fmt = "yuv420p"
         st.bit_rate = 4_000_000
         for ep in range(EPISODES):
-            g = frame_fn(ep)
-            for _ in range(LEN):
+            for i in range(LEN):
+                g = frame_fn(ep, i) if per_frame else frame_fn(ep)
                 rgb = np.repeat(g[:, :, None], 3, axis=2)
                 for pkt in st.encode(av.VideoFrame.from_ndarray(rgb, format="rgb24")):
                     out.mux(pkt)
@@ -84,7 +84,7 @@ def dim_video_dataset(tmp_path):
     # every episode genuinely underexposed (a "very dim" render): dark frames
     # shrink the blur metric, and the two must not double-report
     def dim(_ep):
-        return (_frame(0) * 0.04).astype(np.uint8)
+        return (_frame(0) * 0.1).astype(np.uint8)  # brightest pixel 25: dim, not black
     root = make_dataset(tmp_path / "dim", episodes=EPISODES)
     _write_videos(root, dim)
     return root

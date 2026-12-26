@@ -45,6 +45,13 @@ inputs:
     required: false
     default: ""
 
+  video:
+    description: >-
+      "true" to decode video too (black, frozen, blurry and badly lit
+      cameras). Installs the "video" extra. Re-record the baseline when you
+      turn it on.
+    required: false
+    default: "false"
   extras:
     description: >-
       Optional kinema extras to install, for example "formats" (HDF5 and MCAP
@@ -93,6 +100,7 @@ runs:
         SRC: ${{ github.action_path }}/..
         DATASET: ${{ inputs.dataset }}
         EXTRAS: ${{ inputs.extras }}
+        VIDEO: ${{ inputs.video }}
       run: |
         extras="$EXTRAS"
         if [ "$extras" = "auto" ]; then
@@ -103,6 +111,7 @@ runs:
         elif [ "$extras" = "none" ]; then
           extras=""
         fi
+        if [ "$VIDEO" = "true" ]; then extras="${extras:+$extras,}video"; fi
         # Several gate steps in one job share a single install of the same ref and extras.
         key=$(printf '%s|%s' "$(cd "$SRC" && pwd -P)" "$extras" | cksum | cut -d' ' -f1)
         marker="${RUNNER_TEMP:-/tmp}/.kinema-installed-$key"
@@ -136,6 +145,7 @@ runs:
         POLICY: ${{ inputs.policy }}
         ALLOW_UNCHECKED: ${{ inputs.allow-unchecked }}
         CLIPS: ${{ inputs.clips }}
+        VIDEO: ${{ inputs.video }}
         MATRIX_INDEX: ${{ strategy.job-index }}
       run: |
         args=(gate "$DATASET" --max-episodes "$MAX_EPISODES"
@@ -145,6 +155,7 @@ runs:
         if [ "$FAIL_ON_NEW_WARN" = "true" ]; then args+=(--fail-on-new-warn); fi
         if [ "$ALLOW_UNCHECKED" = "true" ]; then args+=(--allow-unchecked); fi
         if [ "$CLIPS" = "true" ]; then args+=(--clips-dir gate_clips); fi
+        if [ "$VIDEO" = "true" ]; then args+=(--video); fi
         if [ -f "$BASELINE" ]; then
           args+=(--baseline "$BASELINE")
         else

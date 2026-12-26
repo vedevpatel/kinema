@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New `blank-video` check (with `--video`): FAILs a camera that is black for a whole episode, frozen while the robot moves, or has an undecodable video file; WARNs on partial cases. Frozen footage used to pass.
+- GitHub Action: new `video` input (default `false`) so the gate can decode video at all.
+
 ## 0.4.0
 
 - New `kinema fix DATASET --output DIR`: recomputes stale or wrong normalization stats (`meta/stats.json` and per-episode stats) from the frame data into a copy. The original is never edited; `--dry-run` only reports. LeRobot v2.1 and v3.0; image and video stats are kept as stored.

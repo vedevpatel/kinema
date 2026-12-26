@@ -17,7 +17,7 @@ from pathlib import Path
 
 from kinema.checks.base import Severity
 
-CLIP_CHECKS = {"visual-quality", "stuck-actuator", "camera-coverage"}
+CLIP_CHECKS = {"blank-video", "visual-quality", "stuck-actuator", "camera-coverage"}
 CLIP_SECONDS = 4.0
 MAX_CLIPS = 6
 

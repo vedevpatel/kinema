@@ -84,6 +84,7 @@ changes standards. Re-record the baseline when you deliberately bump the ref.
 | `score-tolerance` | `0` | allowed score drop |
 | `allow-unchecked` | `false` | pass even when something the baseline checked cannot be checked now |
 | `extras` | `auto` | kinema extras to install; `auto` adds the HDF5 and MCAP readers when the dataset path holds such files, `none` installs no extras |
+| `video` | `false` | decode video as well (adds the `video` extra); re-record the baseline when you turn it on |
 | `clips` | `false` | cut short evidence clips of flagged episodes (local datasets with video) and upload them as an artifact named `kinema-gate-clips-<job>-<matrix index>-<id>` (see the `artifact-name` output) |
 | `pr-comment` | `false` | post the gate summary as one pull request comment, updated in place (workflow needs `permissions: pull-requests: write`; the comment is found and updated only when authored by `github-actions[bot]`, so a custom token posts a new comment instead) |
 | `fail-on-new-warn` | `false` | also fail on new WARNs / regressions to WARN or worse |
@@ -105,7 +106,8 @@ Exit codes: 0 pass (or baseline recorded / no baseline given), 1 regression,
   can flip as the sample grows; the comparison is against a baseline measured
   with the same sample size, which is what keeps the gate stable. For a
   conclusive verdict run a full `kinema check`.
-- Video checks are off by default (they need the `video` extra and download
-  budget). They are usually too heavy for a PR gate; run them in a scheduled
-  workflow instead.
+- Video checks are off by default, so black or frozen footage is not seen
+  unless you set the action's `video: "true"` (or pass `--video`). They need
+  the `video` extra, and for a Hub dataset they download the sampled video
+  files, which can be large.
 - The gate never repairs or modifies anything. It audits and compares only.

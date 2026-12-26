@@ -206,9 +206,9 @@ def mcp_skip_reason(r) -> str:
     """A skip reason that is true for the caller: no MCP tool takes a video
     flag, so "pass --video" would be advice the client cannot follow."""
     reason = r.skip_reason or ""
-    if r.check_id == "visual-quality" and reason.startswith("pass --video"):
+    if r.check_id in ("visual-quality", "blank-video") and reason.startswith("pass --video"):
         return ("video checks do not run over MCP (they download MP4s); run "
-                "`kinema check --video` locally for blur/exposure")
+                "`kinema check --video` locally for blur, exposure and black or frozen frames")
     return reason
 
 

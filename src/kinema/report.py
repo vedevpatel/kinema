@@ -84,6 +84,7 @@ _PLACEHOLDER_COST = {
     "deployment-readiness": 10,
     "timestamp-grid": 10,
     "visual-quality": 6,
+    "blank-video": 10,
 }
 _WARN_COST_DEFAULT = 8  # any check without an entry (task-strings, reward-done, ...)
 

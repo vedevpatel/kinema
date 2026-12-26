@@ -751,6 +751,27 @@ region that sits in the same place in nearly every frame (a sim's white canvas,
 a lamp in shot) is reported as a static saturated background (INFO), not as
 overexposure.
 
+## blank-video
+
+A camera that recorded nothing: black frames, or one picture that never
+changes. Needs `--video` and the `video` extra. It reads the same 10 evenly
+spaced frames per episode and camera as `visual-quality`.
+
+- **Black**: the 99th-percentile pixel of a frame is at most 16 of 255.
+- **Frozen**: two consecutive samples where almost no pixel differs (99.5th
+  percentile difference at most 4 levels, mean under 1).
+
+FAIL: a camera black for a whole episode; a camera frozen for a whole episode
+while the state (or action) moves; a video file that cannot be decoded when
+others can. WARN: black in 2 or more samples; frozen for 4 or more consecutive
+sample pairs while the robot moves; black in every episode (often a
+placeholder camera). Cameras named like depth, mask or segmentation streams are
+left out. A still picture while the robot is also still is not reported.
+
+Limits: a dropout shorter than the gap between samples can be missed, and a
+frozen feed re-encoded so lossily that its frames differ by more than the
+threshold is not recognised.
+
 ## deployment-readiness
 
 Would this dataset serve the policy you are about to train (`--policy`)?

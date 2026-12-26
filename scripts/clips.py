@@ -37,7 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 # Checks whose findings can be shown in a short camera clip.
-CLIP_CHECKS = {"visual-quality", "stuck-actuator", "camera-coverage"}
+CLIP_CHECKS = {"blank-video", "visual-quality", "stuck-actuator", "camera-coverage"}
 SERIOUS = {"FAIL", "WARN"}
 
 # Hub licenses that permit redistribution with attribution. Anything else

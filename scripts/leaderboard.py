@@ -1340,7 +1340,7 @@ def rlds_revision(ds) -> str:
 # held-transitions.json (a workflow artifact, not the public site).
 PROBE_MAX_BYTES = 64 << 20  # probes copy the arrays: light, in-RAM loads only
 _RANK = {"SKIP": -1, "OK": 0, "PASS": 0, "INFO": 1, "WARN": 2, "FAIL": 3}
-_NOT_PROBED = {"visual-quality"}  # reads MP4s again; never representation-bound
+_NOT_PROBED = {"visual-quality", "blank-video"}  # reads MP4s again; never representation-bound
 
 
 class TransitionGate:
