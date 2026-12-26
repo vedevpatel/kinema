@@ -15,6 +15,8 @@ CI if that matters.
 
 from __future__ import annotations
 
+from kinema.report import unchecked_in_dict
+
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -165,6 +167,10 @@ def render_gate_summary(
     sampled = " (sampled)" if current.get("truncated") else ""
     lines.append(f"**{src}** - {eps} episodes{sampled}, score **{score}**, verdict **{verdict}**")
     lines.append("")
+    blind = unchecked_in_dict(current)
+    if blind:
+        lines.append(f"**Partial audit:** {', '.join(blind)} did not run, so the score covers only part of the data.")
+        lines.append("")
     if wrote_baseline is not None:
         lines.append(f"Baseline recorded to `{wrote_baseline}`. Commit it so future runs compare against it.")
         return "\n".join(lines) + "\n"

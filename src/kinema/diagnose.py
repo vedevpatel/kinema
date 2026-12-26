@@ -394,6 +394,8 @@ def summarize_report(report: DatasetReport, top: int = 25) -> dict:
         "truncated": report.truncated,
         "score": report.score,
         "score_model": SCORE_MODEL,
+        "partial": bool(report.unchecked),
+        "unchecked": report.unchecked,
         "verdict": verdict_label(report.verdict),
         "counts": counts,
         "checks": [

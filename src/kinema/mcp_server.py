@@ -65,7 +65,7 @@ from kinema.diagnose import (
     run_checks,
     summarize_report,
 )
-from kinema.report import render_json, report_to_dict
+from kinema.report import render_json, report_to_dict, unchecked_in_dict
 from kinema.similar import fetch_board, load_query_report, rank
 
 SUPPORTED_PROTOCOL_VERSIONS = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"]
@@ -775,6 +775,7 @@ class McpServer:
                     "query": {
                         "dataset": query.get("source") or query.get("dataset"),
                         "score": query.get("score"),
+                        "partial": bool(unchecked_in_dict(query)),
                         "verdict": query.get("verdict"),
                     },
                     "corpus": corpus,

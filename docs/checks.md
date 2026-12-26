@@ -12,6 +12,13 @@ says why, and it is not a verdict on the data.
 
 ## Health score
 
+A report is **partial** when a check could not look at the data: the `action`
+column is missing, a check crashed, or `--video` was asked for and no frame
+decoded. Partial reports are shown as "partial, not ranked" and sort after every
+scored row on the board. Report JSON keeps the numeric `score` for
+compatibility and adds `partial` and `unchecked`; do not read the score of a
+partial report as a clean bill.
+
 Score model `tiered-v3` (reports, report JSON `score_model`, and the
 leaderboard all name it). Start at 100; each FAIL check costs 25; each WARN
 check costs its weight below, unless a correlated-check waiver (below) waives

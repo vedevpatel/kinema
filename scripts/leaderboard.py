@@ -44,6 +44,7 @@ from kinema.report import (  # noqa: E402
     report_from_dict,
     report_to_dict,
     rescore_report_dict,
+    unchecked_in_dict,
 )
 
 SIZE_CAP_MB_DEFAULT = 200
@@ -1671,6 +1672,7 @@ def render_index(entries: list[dict], generated: str, harm_table: bool = False, 
     entries = sorted(
         entries,
         key=lambda e: (
+            2 if not e.get("report") else 1 if unchecked_in_dict(e["report"]) else 0,
             -((e.get("report") or {}).get("score", -1)),
             -(e.get("downloads") or 0),
         ),
@@ -1700,7 +1702,9 @@ def render_index(entries: list[dict], generated: str, harm_table: bool = False, 
                 link += (f' <span class=dim title="{_t(_retry_failed_title(e))}">(retry failed; '
                          + (f"result from {day}" if day else "result date not recorded")
                          + ")</span>")
-            score = f"<span class=score>{r['score']}</span>"
+            unchecked = unchecked_in_dict(r)
+            score = (f'<span class=dim title="did not run: {esc(", ".join(unchecked))}">partial</span>'
+                     if unchecked else f"<span class=score>{r['score']}</span>")
             model = r.get("score_model", "legacy-v0")
             if model != SCORE_MODEL:
                 score += f' <span class=dim>({esc(model)})</span>'
@@ -1708,7 +1712,8 @@ def render_index(entries: list[dict], generated: str, harm_table: bool = False, 
             verdict = badge(r["verdict"])
             checks = " ".join(
                 badge(c["verdict"]) for c in r["checks"] if c["verdict"] in ("WARN", "FAIL")
-            ) or '<span class=dim>all clear</span>'
+            ) or ('<span class=dim>none in the checks that ran</span>' if unchecked
+                  else '<span class=dim>all clear</span>')
             if stale:
                 why = ("the latest re-audit attempt failed; this is the last successful audit"
                        if e.get("last_audit_error")
@@ -1741,7 +1746,8 @@ def render_index(entries: list[dict], generated: str, harm_table: bool = False, 
         "<a href='https://github.com/vedevpatel/kinema/blob/main/docs/checks.md#health-score'>"
         "details</a>"
         + ("; <a href='harm-table.html'>harm table</a>" if harm_table else "")
-        + "). Ranked by health score; downloads break ties. Rows marked (nested) live "
+        + "). Ranked by health score; downloads break ties. Rows marked partial had checks "
+        "that could not run and are listed unranked after the scored rows. Rows marked (nested) live "
         "inside a larger repo; their download counts are repo-level. Scores are not "
         "comparable across score models. Video-pointer checks use repo listings; decoded-video "
         "coverage varies by result. See individual checks, or run "
@@ -2397,6 +2403,9 @@ def render_audit_page(e: dict, engine: str, max_episodes: int = 0,
         score = _int(rep.get("score"))
         model = rep.get("score_model")
         score_html = (f"<span class=score>{score}</span>/100" if score is not None else _NR)
+        blind = unchecked_in_dict(rep)
+        if blind:
+            score_html = f"partial, not ranked <span class=dim>(did not run: {_t(', '.join(blind))})</span>"
         if stale and score is not None:
             score_html += " <span class=dim>(stored, stale)</span>"
         model_html = (f"<code>{_t(model)}</code>" if model else _NR)
