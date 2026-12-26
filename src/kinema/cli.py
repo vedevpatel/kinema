@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from kinema import __version__
@@ -27,6 +28,7 @@ from kinema.report import (
     render_markdown,
     report_from_dict,
     report_to_dict,
+    unchecked_in_dict,
 )
 
 # Below this many sampled episodes a check verdict can still flip as the
@@ -151,6 +153,8 @@ def _run_gate(args) -> int:
             engine_version=__version__,
             score_tolerance=args.score_tolerance,
             fail_on_new_warn=args.fail_on_new_warn,
+            allow_unchecked=args.allow_unchecked,
+            local_source=os.path.exists(args.source),
         )
 
     if args.write_baseline is not None:
@@ -159,6 +163,10 @@ def _run_gate(args) -> int:
         )
         with open(args.write_baseline, "w") as f:
             f.write(json.dumps(payload, indent=2) + "\n")
+        blind = unchecked_in_dict(current)
+        if blind:
+            print(f"warning: the baseline comes from a partial audit: {', '.join(blind)} did not run",
+                  file=sys.stderr)
 
     summary = render_gate_summary(
         diff, current, baseline_path=args.baseline, wrote_baseline=args.write_baseline
@@ -182,6 +190,7 @@ def _run_gate(args) -> int:
             "new_warns": [] if diff is None else diff.new_warns,
             "regressions": [] if diff is None else diff.regressions,
             "notes": [] if diff is None else diff.notes,
+            "unchecked": [] if diff is None else diff.unchecked,
             "verdicts": verdicts_of(current),
             "report": current,
         }
@@ -273,6 +282,7 @@ def main(argv=None) -> int:
     p_gate.add_argument("--write-baseline", default=None, help="record this run as the gate baseline at PATH")
     p_gate.add_argument("--score-tolerance", type=int, default=0, help="allowed health-score drop vs baseline (default: 0)")
     p_gate.add_argument("--fail-on-new-warn", action="store_true", help="also fail on new WARNs and severity regressions")
+    p_gate.add_argument("--allow-unchecked", action="store_true", help="pass even if something the baseline checked cannot be checked now (e.g. a column was removed on purpose)")
     p_gate.add_argument("--json", nargs="?", const="-", default=None, help="write gate result JSON (to PATH, or stdout)")
     p_gate.add_argument("--markdown", nargs="?", const="-", default=None, help="write gate summary markdown (to PATH, or stdout)")
     p_gate.add_argument("--clips-dir", default=None, help="write short evidence clips of flagged episodes here (local datasets with video; needs ffmpeg)")

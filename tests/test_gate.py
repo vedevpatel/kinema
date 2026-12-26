@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from kinema.cli import main
 from kinema.fixtures.synth import make_dataset
 from kinema.gate import baseline_from_report, diff_reports, render_gate_summary
@@ -81,9 +83,12 @@ def test_new_check_fail_counts_as_new_fail():
 
 
 def test_skip_is_not_a_verdict():
-    # baseline FAIL that skips now: gate passes, but the summary must say so
+    # baseline FAIL that skips now fails the gate; allowed, it must still say so
     d = diff_reports(_baseline({"a": "FAIL"}, score=75), _current({"a": "SKIP"}, score=100),
                      engine_version="0.1.2")
+    assert not d.passed
+    d = diff_reports(_baseline({"a": "FAIL"}, score=75), _current({"a": "SKIP"}, score=100),
+                     engine_version="0.1.2", allow_unchecked=True)
     assert d.passed
     assert any("did not run" in n for n in d.notes)
     # baseline SKIP that FAILs now: a real new finding, fails the gate
@@ -182,3 +187,54 @@ def test_baseline_round_trip(tmp_path):
         engine_version=data["engine_version"], max_episodes=50,
     )
     assert again["verdicts"] == data["verdicts"]
+
+
+def _skipped(check_id, reason):
+    return {"id": check_id, "verdict": "SKIP", "skip_reason": reason}
+
+
+@pytest.mark.parametrize("reason", [
+    "action column missing", "check crashed: RuntimeError: boom", "no frames could be decoded",
+    "observation.state or action column missing", "PyAV not installed - pip install the video extra",
+])
+def test_lost_coverage_fails_even_when_the_score_rises(reason):
+    cur = {"score": 100, "score_model": "x", "checks": [_skipped("a", reason)]}
+    base = _baseline({"a": "WARN"}, score=90)
+    d = diff_reports(base, cur, engine_version="0.1.2")
+    assert not d.passed and d.unchecked == [f"a: {reason}"]
+    md = render_gate_summary(d, cur, baseline_path="b.json")
+    assert "not comparable" in md and reason in md
+    allowed = diff_reports(base, cur, engine_version="0.1.2", allow_unchecked=True)
+    assert allowed.passed and allowed.unchecked
+    assert "in the checks that ran" in render_gate_summary(allowed, cur, baseline_path="b.json")
+
+
+def test_equally_blind_and_optional_skips_pass():
+    cur = {"score": 100, "checks": [
+        _skipped("a", "action column missing"),
+        _skipped("v", "pass --video to run (downloads MP4s; needs the video extra)"),
+        _skipped("r", "no reward/done fields (position-control datasets rarely have them)"),
+    ]}
+    d = diff_reports(_baseline({"a": "SKIP", "v": "PASS", "r": "PASS"}), cur, engine_version="0.1.2")
+    assert d.passed and not d.unchecked
+
+
+def test_missing_videos_fail_locally_but_not_for_hub_sources():
+    cur = {"score": 100, "checks": [_skipped("p", "no episode videos fetched - fetch the videos/ tree")]}
+    base = _baseline({"p": "PASS"})
+    assert not diff_reports(base, cur, engine_version="0.1.2").passed
+    assert diff_reports(base, cur, engine_version="0.1.2", local_source=False).passed
+
+
+def test_new_unread_action_columns_fail_only_against_baselines_that_track_them():
+    cur = {"score": 100, "checks": [], "unread_columns": ["action.base"]}
+    old = _baseline({})
+    assert diff_reports(old, cur, engine_version="0.1.2").passed
+    assert not diff_reports({**old, "unread_columns": []}, cur, engine_version="0.1.2").passed
+    assert diff_reports({**old, "unread_columns": ["action.base"]}, cur, engine_version="0.1.2").passed
+
+
+def test_partial_baseline_warns():
+    cur = {"score": 100, "checks": [_skipped("a", "action column missing")]}
+    md = render_gate_summary(None, cur, baseline_path=None, wrote_baseline="b.json")
+    assert "partial audit" in md

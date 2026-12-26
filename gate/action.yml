@@ -34,6 +34,12 @@ inputs:
     description: Also fail on new WARNs and severity regressions ("true"/"false").
     required: false
     default: "false"
+  allow-unchecked:
+    description: >-
+      "true" to pass even when something the baseline checked cannot be checked
+      now, for example after removing a column on purpose.
+    required: false
+    default: "false"
   policy:
     description: Target policy for policy-specific checks (act, diffusion, smolvla, pi0, pi05, pi0_fast).
     required: false
@@ -128,6 +134,7 @@ runs:
         SCORE_TOLERANCE: ${{ inputs.score-tolerance }}
         FAIL_ON_NEW_WARN: ${{ inputs.fail-on-new-warn }}
         POLICY: ${{ inputs.policy }}
+        ALLOW_UNCHECKED: ${{ inputs.allow-unchecked }}
         CLIPS: ${{ inputs.clips }}
         MATRIX_INDEX: ${{ strategy.job-index }}
       run: |
@@ -136,6 +143,7 @@ runs:
               --markdown gate_summary.md --json gate_result.json)
         if [ -n "$POLICY" ]; then args+=(--policy "$POLICY"); fi
         if [ "$FAIL_ON_NEW_WARN" = "true" ]; then args+=(--fail-on-new-warn); fi
+        if [ "$ALLOW_UNCHECKED" = "true" ]; then args+=(--allow-unchecked); fi
         if [ "$CLIPS" = "true" ]; then args+=(--clips-dir gate_clips); fi
         if [ -f "$BASELINE" ]; then
           args+=(--baseline "$BASELINE")

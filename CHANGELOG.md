@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gate: now fails when a check that ran for the baseline cannot run now (removed column, crash, nothing decodable, missing local videos, new unreadable action columns). `--allow-unchecked` turns this off; recording a baseline from a partial audit warns.
 - `dropped-frames` says what a short video segment does in LeRobot: the next episode's frames come back with no error, or the lookup fails when no episode follows in the file. It used to say the lookups fail.
 - Datasets that split the command into `action.left_arm`, `actions.joint_position` and similar parts now get the action checks on their arm and gripper commands. While any other action column stays unread, the report remains partial.
 - `dropped-frames` counts the frames in MP4s that are on disk: a truncated video now FAILs, as does an empty or unreadable one.

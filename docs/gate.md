@@ -12,12 +12,21 @@ committed baseline file, and exits nonzero only on regression:
 
 - **new FAILs** - a check that FAILs now and was not FAIL in the baseline,
 - **score drop** beyond `--score-tolerance` points,
+- **lost coverage** - a check that ran for the baseline cannot run now (a
+  column was removed, the check crashed, no frame decoded, local video files
+  are gone), or action columns appear that the audit cannot read,
 - optionally (`--fail-on-new-warn`) new WARNs and severity regressions.
 
 Inherited defects are reported but never fail the run: a gate that fails on
-pre-existing state gets uninstalled. Checks that skip (network listing
-unavailable, missing optional data) are not verdicts; a check that FAILed in
-the baseline but skips now is called out in the summary notes.
+pre-existing state gets uninstalled. For the same reason a check the baseline
+also skipped never fails the run, and neither do optional checks: video decoding
+that was not requested, no reward field, or Hub videos that were not fetched.
+
+If you removed something on purpose, re-record the baseline, or pass
+`--allow-unchecked` (action input `allow-unchecked`). A baseline recorded from
+a partial audit prints a warning, because later runs cannot fail for what it
+never checked. Baselines recorded before this rule keep working; they do not
+track unreadable action columns until re-recorded.
 
 Determinism: the same dataset revision at the same `--max-episodes` audits
 the same episodes every run. If the dataset's content changes between runs
@@ -73,6 +82,7 @@ changes standards. Re-record the baseline when you deliberately bump the ref.
 | `baseline` | `.kinema-gate-baseline.json` | committed baseline to compare against |
 | `max-episodes` | `50` | deterministic sample size |
 | `score-tolerance` | `0` | allowed score drop |
+| `allow-unchecked` | `false` | pass even when something the baseline checked cannot be checked now |
 | `extras` | `auto` | kinema extras to install; `auto` adds the HDF5 and MCAP readers when the dataset path holds such files, `none` installs no extras |
 | `clips` | `false` | cut short evidence clips of flagged episodes (local datasets with video) and upload them as an artifact named `kinema-gate-clips-<job>-<matrix index>-<id>` (see the `artifact-name` output) |
 | `pr-comment` | `false` | post the gate summary as one pull request comment, updated in place (workflow needs `permissions: pull-requests: write`; the comment is found and updated only when authored by `github-actions[bot]`, so a custom token posts a new comment instead) |
