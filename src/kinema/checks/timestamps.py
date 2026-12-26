@@ -8,9 +8,12 @@ the source video timeline.
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 
 from kinema.checks.base import Check, CheckConfig, CheckResult, Finding, Severity
+from kinema.checks.visual import _segments
 
 
 _LEROBOT_TOLERANCE_S = 1e-4  # LeRobotDataset's default tolerance_s
@@ -216,6 +219,55 @@ def _segment_matches_rows(ctx, ep: int, seg_s: float, min_dev: float) -> float |
     return 1.0 / step
 
 
+def count_video_frames(ctx) -> tuple[dict, list]:
+    """({(episode, camera): frames}, [(file, why)]) for the MP4s on disk.
+
+    Frames are counted from packet timestamps (no decoding). A shared v3 file
+    is split by each episode's [from, to) segment. Files that are not present
+    are left out: absence is the pointer checks' job."""
+    counted: dict = {}
+    broken: list = []
+    if getattr(ctx, "root", None) is None:
+        return counted, broken
+    av: Any
+    try:
+        import av
+    except ImportError:
+        av = None
+    by_file: dict = {}
+    for seg in _segments(ctx):
+        by_file.setdefault(seg.path, []).append(seg)
+    for path, segs in by_file.items():
+        name = path.relative_to(ctx.root).as_posix()
+        if path.stat().st_size == 0:
+            broken.append((name, "empty file"))
+            continue
+        if av is None:
+            continue
+        try:
+            with av.open(str(path)) as container:
+                stream = container.streams.video[0]
+                rate = float(stream.average_rate or ctx.fps or 30.0)
+                times = np.sort(np.asarray(
+                    [float(p.pts * p.time_base) for p in container.demux(stream)
+                     if p.pts is not None and p.size]))
+        except Exception as e:  # noqa: BLE001 - any unreadable video is the finding
+            broken.append((name, type(e).__name__))
+            continue
+        if not len(times):
+            broken.append((name, "no video frames"))
+            continue
+        half = 0.5 / rate
+        for seg in segs:
+            if seg.end is None:
+                n = len(times)
+            else:
+                lo, hi = np.searchsorted(times, [seg.start - half, seg.end - half])
+                n = int(hi - lo)
+            counted[(seg.episode, seg.camera)] = n
+    return counted, broken
+
+
 class DroppedFramesCheck(Check):
     id = "dropped-frames"
     title = "Dropped / duplicated frames"
@@ -320,6 +372,29 @@ class DroppedFramesCheck(Check):
         # shorter than the data means frame lookups past its end fail.
         n_vid_bad = 0
         off_fps: dict[str, list] = {}
+        # frames actually in the MP4s on disk (none when videos were not fetched)
+        counted, broken = count_video_frames(ctx)
+        if broken:
+            n_vid_bad += len(broken)
+            ex = "; ".join(f"{p} ({why})" for p, why in broken[:3])
+            res.findings.append(Finding(
+                self.id, Severity.FAIL,
+                f"{len(broken)} video file(s) cannot be read: {ex} - loading their frames will fail",
+                details={"files": [p for p, _ in broken]}))
+        short_counted: dict[str, list] = {}
+        for (ep, cam), n_vid in sorted(counted.items()):
+            n_rows = len(ctx.rows_for(ep))
+            if n_vid < n_rows - 1:
+                short_counted.setdefault(cam, []).append((ep, n_vid, n_rows))
+        for cam, bad in short_counted.items():
+            n_vid_bad += len(bad)
+            ep, nv, nr = bad[0]
+            res.findings.append(Finding(
+                self.id, Severity.FAIL,
+                f"camera {cam}: {len(bad)} episode(s) with fewer video frames than rows, counted "
+                f"in the file (e.g. episode {ep}: {nv} video frames, {nr} rows) - some rows "
+                "have no frame of their own",
+                details={"camera": cam, "episodes": [b[0] for b in bad], "counted": True}))
         if ctx.video_segments and ctx.fps:
             short: dict[str, list] = {}
             long_: dict[str, list] = {}
@@ -327,6 +402,13 @@ class DroppedFramesCheck(Check):
                 n_rows = len(ctx.rows_for(ep))
                 for cam, (_, _, t0, t1) in ctx.video_segments.get(ep, {}).items():
                     n_vid = int(round((t1 - t0) * ctx.fps))
+                    n_real = counted.get((ep, cam))
+                    if n_real is not None:
+                        # short is settled by the count above; "long" needs both
+                        # a longer segment and more frames than rows
+                        if n_vid > n_rows + 1 and n_real > n_rows + 1:
+                            long_.setdefault(cam, []).append((ep, n_real, n_rows))
+                        continue
                     if abs(n_vid - n_rows) > 1:
                         rate = _segment_matches_rows(ctx, ep, t1 - t0, cfg.grid_warn_frac)
                         if rate is not None:

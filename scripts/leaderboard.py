@@ -1493,6 +1493,7 @@ def audit_one(repo_id: str, max_episodes: int, cap_bytes: int,
             fps=ctx.fps,
             truncated=ctx.truncated,
             video_audited=VIDEO_AUDIT_MARK,
+            unread_columns=getattr(ctx, "unread_columns", []),
         )
         cfg = CheckConfig(video=video)
         for check in ALL_CHECKS:

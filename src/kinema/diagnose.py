@@ -227,6 +227,7 @@ def run_check_subset(
     a documented limit); progress, when given, is called with
     (progress_base + completed, progress_base + total, check_id)."""
     report = DatasetReport(
+        unread_columns=ctx.unread_columns,
         source=source,
         format_version=ctx.format_version,
         episodes=ctx.total_episodes,
