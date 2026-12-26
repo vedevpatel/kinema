@@ -134,6 +134,20 @@ def _comparable_dims(ctx, cfg):
     return joints, grippers, deltas, excluded
 
 
+# a command spanning less than this share of the typical joint's command range
+# is barely commanded: percentages of its own range measure sensor noise
+_BARELY_COMMANDED = 0.01
+# ...and only when the offset is also tiny in native units (rad or m): datasets
+# mix units across dims, so a relative line alone could hide a real offset
+_NOISE_OFFSET = 0.01
+
+
+def _typical_command_range(ctx, joints) -> float:
+    spans = [float(np.ptp(a[np.isfinite(a)])) for a in (ctx.action[:, j] for _, j in joints)
+             if np.isfinite(a).any()]
+    return float(np.median(spans)) if spans else 0.0
+
+
 def _still_rows(ctx, i: int) -> np.ndarray:
     """Row indices where state dim i holds still (its stillest ~40% of steps)."""
     out = []
@@ -151,7 +165,7 @@ class CalibrationDriftCheck(Check):
     id = "calibration-drift"
     title = "Calibration drift (action vs state on still frames)"
 
-    def _joint(self, ctx, cfg, pair, inferred_grip):
+    def _joint(self, ctx, cfg, pair, inferred_grip, typical):
         i, j = pair
         s, a = ctx.state[:, i], ctx.action[:, j]
         rng = max(float(np.nanmax(s) - np.nanmin(s)), 1e-8)
@@ -212,6 +226,19 @@ class CalibrationDriftCheck(Check):
                              f"of range varies with position but not along a line (a step fits "
                              f"{1 / max(line_vs_step, 1e-9):.1f}x as well) - backlash, load, contact or a joint limit "
                              "rather than calibration", {**info, "kind": "irregular"}))
+        # A near-static channel (a head or lift nobody drives) turns a
+        # sensor-noise offset into a huge share of its own tiny range. Judge
+        # it against the typical joint instead: both the command's span and
+        # its offset from the state must be negligible, so a parked joint
+        # reading far from its command is still reported.
+        span = float(np.ptp(a[np.isfinite(a)]))
+        raw_off = float(np.median(np.abs(a[rows] - s[rows])))
+        limit = _BARELY_COMMANDED * typical
+        if span < limit and raw_off < min(limit, _NOISE_OFFSET) and any(f[0] >= Severity.WARN for f in findings):
+            findings = [(Severity.INFO, f"joint {j}{name}: barely commanded (command range "
+                         f"{span:.2g}, typical joint {typical:.2g}) and within {raw_off:.2g} of "
+                         "the measured position - a percentage of that range is noise, so no "
+                         "calibration verdict", {**info, "kind": "barely-commanded"})]
         if j in inferred_grip:  # unnamed gripper-slot or on/off dim: do not gate on it
             findings = [(Severity.INFO, m + " [dim looks like an unnamed gripper or on/off command: not gated]", d)
                         for sev, m, d in findings]
@@ -302,8 +329,9 @@ class CalibrationDriftCheck(Check):
                              + "; ".join(f"{sum(1 for r in excluded.values() if r.startswith(k))} "
                                          f"{k}" for k in kinds))
         per_joint = {}
+        typical = _typical_command_range(ctx, joints)
         for pair in joints:
-            fs, info = self._joint(ctx, cfg, pair, inferred_grip)
+            fs, info = self._joint(ctx, cfg, pair, inferred_grip, typical)
             if info:
                 per_joint[str(pair[1])] = info
             for sev, msg, det in fs or []:

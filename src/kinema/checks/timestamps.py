@@ -197,6 +197,25 @@ class TimestampGridCheck(Check):
         return res
 
 
+def _segment_matches_rows(ctx, ep: int, seg_s: float, min_dev: float) -> float | None:
+    """The row rate (Hz), when the episode's own timestamps run at a rate
+    other than the declared fps AND the video segment lasts as long as they
+    do. Then duration x declared fps is not the video's frame count, and
+    comparing it with the row count says nothing about missing frames."""
+    t = ctx.timestamp[ctx.rows_for(ep)]
+    if len(t) < 3:
+        return None
+    d = np.diff(t)
+    if not np.all(np.isfinite(d)) or np.any(d <= 0):
+        return None
+    step = float(np.median(d))
+    if abs(step * ctx.fps - 1.0) <= min_dev:  # timestamp-grid stays quiet here
+        return None
+    if abs(seg_s - (float(t[-1] - t[0]) + step)) > max(3 * step, 1.0 / ctx.fps):
+        return None
+    return 1.0 / step
+
+
 class DroppedFramesCheck(Check):
     id = "dropped-frames"
     title = "Dropped / duplicated frames"
@@ -300,6 +319,7 @@ class DroppedFramesCheck(Check):
         # (v3 records every episode's [from, to) per camera). A segment
         # shorter than the data means frame lookups past its end fail.
         n_vid_bad = 0
+        off_fps: dict[str, list] = {}
         if ctx.video_segments and ctx.fps:
             short: dict[str, list] = {}
             long_: dict[str, list] = {}
@@ -307,6 +327,11 @@ class DroppedFramesCheck(Check):
                 n_rows = len(ctx.rows_for(ep))
                 for cam, (_, _, t0, t1) in ctx.video_segments.get(ep, {}).items():
                     n_vid = int(round((t1 - t0) * ctx.fps))
+                    if abs(n_vid - n_rows) > 1:
+                        rate = _segment_matches_rows(ctx, ep, t1 - t0, cfg.grid_warn_frac)
+                        if rate is not None:
+                            off_fps.setdefault(cam, []).append((ep, rate))
+                            continue
                     if n_vid < n_rows - 1:
                         short.setdefault(cam, []).append((ep, n_vid, n_rows))
                     elif n_vid > n_rows + 1:
@@ -331,6 +356,16 @@ class DroppedFramesCheck(Check):
                     "states may be misaligned",
                     details={"camera": cam, "episodes": [b[0] for b in bad]},
                 ))
+            for cam, seen in off_fps.items():
+                ep, rate = seen[0]
+                res.findings.append(Finding(
+                    self.id, Severity.INFO,
+                    f"camera {cam}: {len(seen)} episode(s) whose rows are stamped at a different "
+                    f"rate than the declared {ctx.fps:g} fps (e.g. episode {ep}: about {rate:.0f} Hz) "
+                    "while the video segment spans the same time as the rows - the segment is not "
+                    "short or long on this evidence; video frames were not counted",
+                    details={"camera": cam, "episodes": [s[0] for s in seen]},
+                ))
         elif not ctx.video_segments:
             res.findings.append(Finding(
                 self.id, Severity.INFO,
@@ -341,7 +376,8 @@ class DroppedFramesCheck(Check):
                 and not ctx.unreadable_files and not by_pos:
             res.summary = ("frame_index contiguous; episode lengths" if has_frame_index
                            else "frame_index unavailable; episode lengths") + (
-                " and video segments" if ctx.video_segments else "") + " match the data"
+                (" and video segment durations" if off_fps else " and video segments")
+                if ctx.video_segments else "") + " match the data"
         else:
             # name every problem the findings report, not only the three
             # per-episode counters (a video-only FAIL read "0 gaps, 0 dup")
