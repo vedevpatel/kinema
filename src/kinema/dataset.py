@@ -50,6 +50,62 @@ def _resolve_keys(info: dict) -> dict[str, str]:
     return out
 
 
+# Converters that split the command by body part (Unitree, RoboMIND, AgiBot
+# layouts). Only manipulator joint and gripper commands are joined, and only
+# when the state has the same part: end-effector poses, base and leg commands
+# are a different space or a different question, so they stay unread.
+_SPLIT_PARTS = ("left_arm", "right_arm", "left_gripper", "right_gripper",
+                "joint_position", "joint_position_left", "joint_position_right",
+                "gripper", "gripper_left", "gripper_right",
+                "joint.position", "effector.position")
+_SPLIT_PREFIXES = (("actions.", "observation.states."), ("action.", "observation.state."))
+
+
+def _split_columns(info: dict) -> tuple[list[str], list[str], list[str]]:
+    """(action parts, matching state parts, action columns left unread) for a
+    dataset with no single action column; all empty otherwise."""
+    feats = info.get("features") or {}
+    if any(n in feats for n in _ALIASES[ACTION_KEY]):
+        return [], [], []
+    for a_pre, s_pre in _SPLIT_PREFIXES:
+        parts = [p for p in _SPLIT_PARTS
+                 if a_pre + p in feats and s_pre + p in feats
+                 and (feats[a_pre + p] or {}).get("shape") == (feats[s_pre + p] or {}).get("shape")
+                 and len((feats[a_pre + p] or {}).get("shape") or []) == 1]
+        if not any("arm" in p or "joint" in p for p in parts):
+            continue
+        acts = [a_pre + p for p in parts]
+        unread = sorted(k for k in feats if k.startswith(a_pre) and k not in acts)
+        return acts, [s_pre + p for p in parts], unread
+    return [], [], []
+
+
+def _split_names(info: dict, cols: list[str]) -> list[str]:
+    out: list[str] = []
+    for col in cols:
+        part = col.split(".", 1)[1]
+        if part.startswith(("observation.", "states.", "state.")):
+            part = part.split(".", 1)[1]
+        # an end effector is the gripper or hand: name it so checks treat it as one
+        label = "gripper" if part == "effector.position" else part
+        width = int(info["features"][col]["shape"][0])
+        names = feature_names(info, col)
+        if not names or len(names) != width:
+            names = [str(i) for i in range(width)]
+        out.extend(f"{label}.{n}" for n in names)
+    return out
+
+
+def _join_stats(entries: list) -> dict | None:
+    """Per-part stats concatenated into one; None unless every part has them."""
+    ds = [as_stat_dict(e) for e in entries]
+    if not ds or any(d is None for d in ds):
+        return None
+    shared = set.intersection(*(set(d) for d in ds if d))
+    return {k: (ds[0][k] if k == "count" else np.concatenate([d[k] for d in ds if d]))
+            for k in shared if ds[0] is not None}
+
+
 class DatasetError(Exception):
     pass
 
@@ -218,6 +274,10 @@ class DatasetContext:
     # None for manually constructed contexts; loader records actual parquet
     # columns so checks distinguish missing fields from present zero arrays.
     present_columns: frozenset[str] | None = None
+    # canonical key -> the split columns joined to make it (empty: one column)
+    split_columns: dict = field(default_factory=dict)
+    # action columns the audit did not read, when action was joined from parts
+    unread_columns: list = field(default_factory=list)
     # column -> null cells read (filled: -1 for ints, NaN for floats)
     null_counts: dict = field(default_factory=dict)
     unreadable_files: list = field(default_factory=list)  # [(relpath, error)]
@@ -610,7 +670,7 @@ def _catalogue_file_order(root: Path) -> list[int] | None:
 
 
 def _load_episode_stats(
-    root: Path, keys: dict[str, str] | None = None
+    root: Path, keys: dict[str, str] | None = None, split: dict | None = None
 ) -> dict[int, dict[str, dict[str, np.ndarray]]]:
     """Per-episode stats for observation.state and action, keyed by episode.
 
@@ -620,9 +680,14 @@ def _load_episode_stats(
     ep_dir = root / "meta" / "episodes"
     jsonl = root / "meta" / "episodes_stats.jsonl"
     keys = keys or {STATE_KEY: STATE_KEY, ACTION_KEY: ACTION_KEY}
+    split = split or {}
     feats = (STATE_KEY, ACTION_KEY)
+
+    def _parts(feat: str) -> list[str]:
+        return split.get(feat) or [keys[feat]]
+
     if ep_dir.is_dir():
-        wanted = [f"stats/{keys[f]}/{k}" for f in feats for k in ("mean", "std", "min", "max", "count")]
+        wanted = [f"stats/{c}/{k}" for f in feats for c in _parts(f) for k in ("mean", "std", "min", "max", "count")]
         for f in sorted(ep_dir.glob("**/*.parquet")):
             names = set(pq.read_schema(f).names)
             cols = [c for c in wanted if c in names]
@@ -632,12 +697,10 @@ def _load_episode_stats(
             for i, ep in enumerate(t["episode_index"]):
                 rec = {}
                 for feat in feats:
-                    entry = {
-                        c.rsplit("/", 1)[1]: t[c][i]
-                        for c in cols
-                        if c.startswith(f"stats/{keys[feat]}/")
-                    }
-                    d = as_stat_dict(entry)
+                    entries = [{c.rsplit("/", 1)[1]: t[c][i]
+                                for c in cols if c.startswith(f"stats/{p}/")}
+                               for p in _parts(feat)]
+                    d = _join_stats(entries) if feat in split else as_stat_dict(entries[0])
                     if d:
                         rec[feat] = d
                 if rec:
@@ -650,7 +713,9 @@ def _load_episode_stats(
                     continue
                 r = json.loads(line)
                 st = r.get("stats") or {}
-                rec = {feat: d for feat in feats if (d := as_stat_dict(st.get(keys[feat])))}
+                rec = {feat: d for feat in feats
+                       if (d := _join_stats([st.get(p) for p in split[feat]]) if feat in split
+                           else as_stat_dict(st.get(keys[feat])))}
                 if rec:
                     out[int(r["episode_index"])] = rec
     return out
@@ -838,12 +903,22 @@ def load_dataset(
             first.setdefault(e.index, e)
         episodes = list(first.values())
     keys = _resolve_keys(info)
-    episode_stats = _load_episode_stats(root, keys)
+    act_parts, state_parts, unread = _split_columns(info)
+    split: dict[str, list[str]] = {}
+    if act_parts:
+        split[ACTION_KEY], keys[ACTION_KEY] = act_parts, ACTION_KEY
+        if not any(n in (info.get("features") or {}) for n in _ALIASES[STATE_KEY]):
+            split[STATE_KEY], keys[STATE_KEY] = state_parts, STATE_KEY
+    episode_stats = _load_episode_stats(root, keys, split)
     # expose stats under the canonical keys whatever the dataset calls them
     stats_json = dict(stats)
     for canon, col in keys.items():
         if col != canon and col in stats_json and canon not in stats_json:
             stats_json[canon] = stats_json[col]
+    for canon, cols in split.items():
+        joined = _join_stats([stats.get(c) for c in cols])
+        if joined:
+            stats_json[canon] = {k: v.tolist() for k, v in joined.items()}
     stats, stats_source, stats_sources = _effective_stats(
         stats_json, episode_stats, version, [e.index for e in episodes]
     )
@@ -882,7 +957,7 @@ def load_dataset(
     reward_col = next((c for c in _REWARD_COLS if c in feats_all), None)
     done_col = next((c for c in _DONE_COLS if c in feats_all), None)
     wanted_cols = ["episode_index", "frame_index", "timestamp", "task_index",
-                   keys[STATE_KEY], keys[ACTION_KEY],
+                   *(c for canon in (STATE_KEY, ACTION_KEY) for c in split.get(canon, [keys[canon]])),
                    *([reward_col] if reward_col else []),
                    *([done_col] if done_col else [])]
 
@@ -976,7 +1051,8 @@ def load_dataset(
         shape = (info.get("features", {}).get(col) or {}).get("shape") or []
         return int(shape[0]) if shape else 0
 
-    est_bytes = row_bound * 8 * (4 + _feat_dim(keys[STATE_KEY]) + _feat_dim(keys[ACTION_KEY]))
+    est_bytes = row_bound * 8 * (4 + sum(_feat_dim(c) for canon in (STATE_KEY, ACTION_KEY)
+                                         for c in split.get(canon, [keys[canon]])))
     est_bytes += row_bound * ((8 if reward_col else 0) + (8 if done_col else 0))
     spill = est_bytes > _frame_budget() > 0
     spill_dir = tempfile.mkdtemp(prefix="kinema-frames-") if spill else ""
@@ -1063,8 +1139,14 @@ def load_dataset(
                                 _put(extra, _floats(t, extra))
                         for canon in (STATE_KEY, ACTION_KEY):
                             name = keys[canon]
-                            if name in t.column_names:
-                                arr = _column(t, name)
+                            cols_in = split.get(canon, [name])
+                            arr: np.ndarray | None
+                            if all(c in t.column_names for c in cols_in):
+                                if canon in split:
+                                    pieces = [_column(t, c) for c in cols_in]
+                                    arr = np.hstack([p.reshape(len(p), -1) for p in pieces if p is not None], dtype=np.float64)
+                                else:
+                                    arr = _column(t, name)
                                 if arr is not None:
                                     seen.add(name)
                                     widths.setdefault(name, arr.shape[1] if arr.ndim > 1 else 1)
@@ -1221,6 +1303,10 @@ def load_dataset(
         present_columns=frozenset(seen),
         null_counts={k: v for k, v in nulls.items() if v},
         unreadable_files=unreadable,
-        state_names=feature_names(info, keys[STATE_KEY]),
-        action_names=feature_names(info, keys[ACTION_KEY]),
+        state_names=(_split_names(info, split[STATE_KEY]) if STATE_KEY in split
+                     else feature_names(info, keys[STATE_KEY])),
+        action_names=(_split_names(info, split[ACTION_KEY]) if ACTION_KEY in split
+                      else feature_names(info, keys[ACTION_KEY])),
+        split_columns=split,
+        unread_columns=unread,
     )

@@ -146,6 +146,10 @@ def flagged_episodes(result: CheckResult) -> set[int]:
 _BLIND_SKIPS = ("action column missing", "check crashed", "no frames could be decoded")
 
 
+# listed among the unchecked when some action columns were never read
+_UNREAD = "unread-action-columns"
+
+
 def unchecked_from_skips(skips: Iterable[tuple[str, str]]) -> list[str]:
     """Check ids, from (check_id, skip_reason) pairs, that could not look."""
     return [cid for cid, reason in skips
@@ -157,7 +161,8 @@ def unchecked_in_dict(d: Mapping[str, Any]) -> list[str]:
     checks = d.get("checks")
     if not isinstance(checks, list):  # stored boards can hold anything
         return []
-    return unchecked_from_skips(
+    unread = [_UNREAD] if d.get("unread_columns") else []
+    return unread + unchecked_from_skips(
         (str(c.get("id", "")), c.get("skip_reason", ""))
         for c in checks if isinstance(c, dict) and c.get("verdict") == "SKIP")
 
@@ -288,6 +293,8 @@ class DatasetReport:
     # 0 = pre-video board, 1 = v1 targeting bug (audited nothing), 2+ =
     # current. Rows below the current mark re-audit once, then settle.
     video_audited: int = 0
+    # action columns outside the audit (split layouts): the report is partial
+    unread_columns: list[str] = field(default_factory=list)
 
     @property
     def verdict(self) -> Severity:
@@ -310,7 +317,7 @@ class DatasetReport:
 
     @property
     def unchecked(self) -> list[str]:
-        return unchecked_from_skips(
+        return ([_UNREAD] if self.unread_columns else []) + unchecked_from_skips(
             (r.check_id, r.skip_reason) for r in self.results if r.skipped)
 
     def counts(self) -> dict[str, int]:
@@ -451,6 +458,7 @@ def report_to_dict(report: DatasetReport) -> dict[str, Any]:
         "score_model": SCORE_MODEL,
         "partial": bool(report.unchecked),
         "unchecked": report.unchecked,
+        "unread_columns": report.unread_columns,
         "verdict": _MARK[report.verdict],
         "checks": [
             {
@@ -494,6 +502,7 @@ def report_from_dict(d: dict[str, Any]) -> DatasetReport:
         fps=d.get("fps"),
         truncated=d.get("truncated", False),
         video_audited=int(d.get("video_audited") or 0),
+        unread_columns=list(d.get("unread_columns") or []),
     )
     for cdict in d.get("checks", []):
         rep.results.append(_result_from_dict(cdict))
