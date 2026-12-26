@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - New `kinema fix DATASET --output DIR`: recomputes stale or wrong normalization stats (`meta/stats.json` and per-episode stats) from the frame data into a copy. The original is never edited; `--dry-run` only reports. LeRobot v2.1 and v3.0; image and video stats are kept as stored.
 - MCAP: files that publish the same joints in a different order are lined up by name. Their columns used to be mixed between episodes with a score of 100. Files whose joint names differ are now refused.
@@ -8,6 +8,7 @@
 - RLDS: a second-bucket copy that holds only metadata is no longer a mirror-drift WARN.
 - Gate: `--fail-on-new-warn` no longer fails on a PASS to INFO change.
 - Reports no longer print 300-digit ratios for a zero stored std, or "0% of a period" for a timestamp fault that is not about spacing.
+- Report JSON adds `frames_without_command` and `checks_not_run`. With a newly recorded gate baseline that had 5% or fewer MCAP frames left out, a later run that leaves out more now fails.
 - Board: a broken fallback download no longer leaves a partial file that reads as unreadable.
 - `timestamp-grid` now says the declared fps is wrong when an episode is evenly stamped at another rate (it used to read as "off the grid"). On a sampled v3.0 audit it also counts, from the metadata, every episode whose video segments fit that rate (lerobot/FineART: 597 episodes at 90 Hz, declared 30).
 - `calibration-drift` no longer compares position with a two-value open/close command that the joint follows at one end and stops short of at the other, which FAILed hands that work. A two-value command offset equally at both ends is still reported.
