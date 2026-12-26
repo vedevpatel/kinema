@@ -12,8 +12,14 @@ says why, and it is not a verdict on the data.
 
 ## Health score
 
+When there is no single `action` column, arm and gripper parts
+(`action.left_arm`, `actions.joint_position`, ...) are joined with the matching
+state parts. Base, leg, end-effector pose and other parts are not read; they
+are listed in `unread_columns`. When videos are on disk, `dropped-frames` counts
+their frames and fails on truncated, empty or unreadable files.
+
 A report is **partial** when a check could not look at the data: the `action`
-column is missing, a check crashed, or `--video` was asked for and no frame
+column is missing or only partly read, a check crashed, or `--video` was asked for and no frame
 decoded. Partial reports are shown as "partial, not ranked" and sort after every
 scored row on the board. Report JSON keeps the numeric `score` for
 compatibility and adds `partial` and `unchecked`; do not read the score of a

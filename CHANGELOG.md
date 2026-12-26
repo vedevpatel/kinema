@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Datasets that split the command into `action.left_arm`, `actions.joint_position` and similar parts now get the action checks on their arm and gripper commands. While any other action column stays unread, the report remains partial.
+- `dropped-frames` counts the frames in MP4s that are on disk: a truncated video now FAILs, as does an empty or unreadable one.
 - A report whose checks could not look at the data (no `action` column, a crashed check, no decodable video frame) is now "partial, not ranked" instead of showing a score such as 100. Report JSON adds `partial` and `unchecked`.
 - `dropped-frames` no longer calls a video segment short or long when the rows are stamped at a different rate than the declared fps and the segment spans the same time.
 - `calibration-drift` gives no verdict on a barely commanded channel that sits next to its command.
