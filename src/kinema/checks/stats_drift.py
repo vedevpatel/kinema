@@ -129,7 +129,16 @@ def _errors(actual: dict, ref: dict) -> tuple[dict[str, np.ndarray], np.ndarray]
 _UNIT = {"mean": "std devs", "std": "relative", "min": "of range", "max": "of range"}
 
 
+# past this an error ratio is a division by a (near-)zero stored std or range:
+# the number says nothing beyond "enormous", and printing it runs to 300 digits
+_PRINT_CAP = 100.0
+
+
 def _fmt(stat: str, err: float) -> str:
+    if err > _PRINT_CAP:
+        unit = {"mean": f"{_PRINT_CAP:g} std devs", "std": f"{_PRINT_CAP:.0%}",
+                "min": f"{_PRINT_CAP:.0%} of the range", "max": f"{_PRINT_CAP:.0%} of the range"}
+        return f"more than {unit[stat]}"
     return f"{err:.2f} std devs" if stat == "mean" else f"{err:.1%}" + (
         " of the range" if stat in ("min", "max") else ""
     )
@@ -516,6 +525,7 @@ class StatsDriftCheck(Check):
             res.summary = f"data matches {ref} (worst {worst:.0%} of the FAIL threshold)"
         else:
             n_gated = sum(1 for f in res.findings if f.severity >= Severity.WARN)
-            res.summary = (f"worst error {worst:.1f}x the FAIL threshold" if worst > 0
+            size = f"more than {_PRINT_CAP:g}" if worst > _PRINT_CAP else f"{worst:.1f}"
+            res.summary = (f"worst error {size}x the FAIL threshold" if worst > 0
                            else f"{n_gated} gated finding(s) without a threshold ratio")
         return res

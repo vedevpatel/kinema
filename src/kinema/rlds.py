@@ -356,6 +356,12 @@ class RldsDataset:
                 for s in self.info.get("splits", [])}
 
     @property
+    def split_bytes(self) -> dict[str, int]:
+        """split name -> declared record payload bytes (0 when undeclared)."""
+        return {s.get("name", ""): int(s.get("numBytes", 0) or 0)
+                for s in self.info.get("splits", [])}
+
+    @property
     def episodes(self) -> int:
         return sum(self.splits.values())
 

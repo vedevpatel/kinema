@@ -196,7 +196,9 @@ def diff_reports(
             f"score dropped {out.score_regression} points "
             f"(tolerance {score_tolerance})"
         )
-    if fail_on_new_warn and (out.new_warns or out.regressions):
+    # a PASS -> INFO move is listed under regressions but is not a warning
+    if fail_on_new_warn and (out.new_warns or
+                             any(_RANK.get(r["now"], 0) >= _RANK["WARN"] for r in out.regressions)):
         out.passed = False
     return out
 

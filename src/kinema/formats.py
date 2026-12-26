@@ -470,7 +470,29 @@ def _mcap_episodes(path: Path, max_episodes: int | None = None) -> tuple[list[Ra
         episodes[-1].dropped_frames = int(len(keep) - keep.sum())
     if not episodes:
         raise FormatError(f"no MCAP files found under {path}")
+    _align_joint_order(episodes)
     return episodes, None
+
+
+def _align_joint_order(episodes: list[RawEpisode]) -> None:
+    """Put every file's named joints in the order the first named file uses,
+    so a column means the same joint in every episode. Files whose names are
+    not the same set cannot be lined up and are refused."""
+    for vector in ("state", "action"):
+        ref: list | None = None
+        ref_file = ""
+        for ep in episodes:
+            values, names = getattr(ep, vector), getattr(ep, f"{vector}_names")
+            if values is None or not names:
+                continue
+            if ref is None:
+                ref, ref_file = names, ep.name
+            elif names != ref:
+                if sorted(names) != sorted(ref) or len(set(ref)) != len(ref):
+                    raise FormatError(f"{ep.name}: {vector} joint names differ from those in "
+                                      f"{ref_file}, so their columns cannot be lined up")
+                setattr(ep, vector, values[:, [names.index(n) for n in ref]])
+                setattr(ep, f"{vector}_names", list(ref))
 
 
 def _has_more_episodes(path: Path, fmt: str, limit: int) -> bool:

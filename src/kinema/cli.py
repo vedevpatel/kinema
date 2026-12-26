@@ -318,7 +318,7 @@ def main(argv=None) -> int:
     p_gate.add_argument("--baseline", default=None, help="gate baseline JSON to compare against")
     p_gate.add_argument("--write-baseline", default=None, help="record this run as the gate baseline at PATH")
     p_gate.add_argument("--score-tolerance", type=int, default=0, help="allowed health-score drop vs baseline (default: 0)")
-    p_gate.add_argument("--fail-on-new-warn", action="store_true", help="also fail on new WARNs and severity regressions")
+    p_gate.add_argument("--fail-on-new-warn", action="store_true", help="also fail on new WARNs and regressions to WARN or worse")
     p_gate.add_argument("--allow-unchecked", action="store_true", help="pass even if something the baseline checked cannot be checked now (e.g. a column was removed on purpose)")
     p_gate.add_argument("--json", nargs="?", const="-", default=None, help="write gate result JSON (to PATH, or stdout)")
     p_gate.add_argument("--markdown", nargs="?", const="-", default=None, help="write gate summary markdown (to PATH, or stdout)")

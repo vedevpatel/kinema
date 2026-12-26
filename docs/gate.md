@@ -15,7 +15,7 @@ committed baseline file, and exits nonzero only on regression:
 - **lost coverage** - a check that ran for the baseline cannot run now (a
   column was removed, the check crashed, no frame decoded, local video files
   are gone), or action columns appear that the audit cannot read,
-- optionally (`--fail-on-new-warn`) new WARNs and severity regressions.
+- optionally (`--fail-on-new-warn`) new WARNs and severity regressions to WARN or worse (PASS to INFO does not count).
 
 Inherited defects are reported but never fail the run: a gate that fails on
 pre-existing state gets uninstalled. For the same reason a check the baseline
@@ -86,7 +86,7 @@ changes standards. Re-record the baseline when you deliberately bump the ref.
 | `extras` | `auto` | kinema extras to install; `auto` adds the HDF5 and MCAP readers when the dataset path holds such files, `none` installs no extras |
 | `clips` | `false` | cut short evidence clips of flagged episodes (local datasets with video) and upload them as an artifact named `kinema-gate-clips-<job>-<matrix index>-<id>` (see the `artifact-name` output) |
 | `pr-comment` | `false` | post the gate summary as one pull request comment, updated in place (workflow needs `permissions: pull-requests: write`; the comment is found and updated only when authored by `github-actions[bot]`, so a custom token posts a new comment instead) |
-| `fail-on-new-warn` | `false` | also fail on new WARNs / severity regressions |
+| `fail-on-new-warn` | `false` | also fail on new WARNs / regressions to WARN or worse |
 | `policy` | | target policy for policy-specific checks |
 
 ## CLI use without the action

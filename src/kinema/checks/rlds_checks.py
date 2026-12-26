@@ -161,6 +161,8 @@ def rlds_shard_inventory(ds: RldsDataset) -> CheckResult:
         res.skip_reason = "multiple shard generations; metadata does not select one unambiguously"
         return res
     shards = _shard_parts(ds)
+    tfrecord_splits = {m.group("split") for name, _ in ds.shards
+                       if (m := SHARD_RE.search(name.rsplit("/", 1)[-1])) and m.group("format") == "tfrecord"}
     if "" in shards:
         res.findings.append(Finding(
             "rlds-shard-inventory", Severity.WARN,
@@ -194,6 +196,22 @@ def rlds_shard_inventory(ds: RldsDataset) -> CheckResult:
                 "rlds-shard-inventory", Severity.FAIL,
                 f"split {split!r}: zero-byte shard(s) {zero}",
                 details={"split": split, "shards": zero}))
+        # numBytes counts record payloads; TFRecord framing adds 16 bytes per
+        # record, so a complete split's file sizes are known exactly
+        lengths = ds.shard_lengths.get(split, [])
+        payload = ds.split_bytes.get(split, 0)
+        if payload and lengths and len(idxs) == len(lengths) and split in tfrecord_splits:
+            expected = payload + 16 * sum(lengths)
+            actual = sum(idx_map.values())
+            if actual != expected:
+                short = actual < expected
+                res.findings.append(Finding(
+                    "rlds-shard-inventory", Severity.FAIL if short else Severity.WARN,
+                    f"split {split!r}: shard files hold {actual:,} bytes, dataset_info.json "
+                    f"declares {expected:,} ({abs(expected - actual):,} "
+                    + ("short: a truncated or replaced shard)" if short else
+                       "more: the files and the metadata are out of step)"),
+                    details={"split": split, "expected": expected, "actual": actual}))
         if len(idxs) == 1 and idx_map[idxs[0]] > SINGLE_SHARD_WARN_BYTES:
             res.findings.append(Finding(
                 "rlds-shard-inventory", Severity.WARN,
@@ -327,6 +345,14 @@ def rlds_mirror_drift(ds: RldsDataset, mirror: RldsDataset, mirror_bucket: str) 
     if ds.ambiguous_splits or mirror.ambiguous_splits:
         res.skipped = True
         res.skip_reason = "mirror comparison needs an unambiguous shard generation on both copies"
+        return res
+    if ds.shards and not mirror.shards:
+        # metadata files with no data (the gdm copy of language_table) is not a
+        # second copy, so there is nothing to disagree with
+        res.findings.append(Finding(
+            "rlds-mirror-drift", Severity.INFO,
+            f"{mirror_bucket} holds only metadata for this dataset, no shard files - not compared"))
+        res.summary = "no second copy to compare"
         return res
     my_bytes, their_bytes = ds.data_bytes, mirror.data_bytes
     drift = abs(my_bytes - their_bytes) / max(my_bytes, their_bytes, 1)

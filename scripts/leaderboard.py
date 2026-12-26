@@ -664,8 +664,19 @@ def _classic_resolve_download(repo_id: str, name: str, dest: Path, revision: str
         req.add_header("Authorization", f"Bearer {tok}")
     out = dest / name
     out.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(req) as r, open(out, "wb") as w:
-        shutil.copyfileobj(r, w)
+    # write beside the target and rename: a download that breaks off must not
+    # leave a partial file the audit would report as unreadable
+    part = out.with_name(out.name + ".part")
+    try:
+        with urllib.request.urlopen(req) as r, open(part, "wb") as w:
+            want = r.headers.get("Content-Length")
+            shutil.copyfileobj(r, w)
+        # a connection closed early can end the read without an error
+        if want is not None and part.stat().st_size != int(want):
+            raise ConnectionError(f"incomplete download of {name}: {part.stat().st_size} of {want} bytes")
+        part.replace(out)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def _hub_download(repo_id: str, name: str, dest: Path, revision: str | None = None) -> None:
@@ -678,6 +689,8 @@ def _hub_download(repo_id: str, name: str, dest: Path, revision: str | None = No
         if "reconstruction" in msg or "cas-server" in msg or "Xet" in msg:
             try:
                 _classic_resolve_download(repo_id, name, dest, revision)
+            except (ConnectionError, TimeoutError):
+                raise  # a broken transfer says nothing about the repo's file
             except Exception:
                 # both endpoints failed: the Hub cannot serve this file at all,
                 # so any loader (LeRobot included) fails on it. Name the file -

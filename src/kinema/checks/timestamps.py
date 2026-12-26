@@ -123,6 +123,7 @@ class TimestampGridCheck(Check):
             for v in (ctx.info.get("features") or {}).values()
         )
         worst_jit, worst_ep = 0.0, None
+        nonmono_eps = 0
         loose_eps: list[tuple[int, float]] = []
         flagged: set[int] = set()
         offset_eps: list[tuple[int, float, float]] = []  # (episode, start, max |t|)
@@ -137,6 +138,7 @@ class TimestampGridCheck(Check):
             d = np.diff(t)
             nonmono = int((d <= 0).sum())
             if nonmono:
+                nonmono_eps += 1
                 flagged.add(ep)
                 res.findings.append(
                     Finding(
@@ -253,9 +255,14 @@ class TimestampGridCheck(Check):
                            f"monotonic, within the WARN line at {fps:g} fps; jitter exceeds "
                            f"LeRobot's default tolerance_s in {len(loose_eps)} episode(s)")
         else:
+            # the spacing figure only when spacing is a problem: otherwise it
+            # read "0% of a period (episode 0)" for a fault in another episode
+            spacing = (f"; worst spacing deviation {worst_jit:.0%} of a period (episode {worst_ep})"
+                       if jitter_eps or off_rate else "")
             res.summary = (
-                f"{len(flagged)}/{ctx.total_episodes} episodes flagged; worst spacing deviation "
-                f"{worst_jit:.0%} of a period (episode {worst_ep})"
+                f"{len(flagged)}/{ctx.total_episodes} episodes flagged"
+                + spacing
+                + (f"; {nonmono_eps} with timestamps that repeat or go backwards" if nonmono_eps else "")
                 + (f"; {len(off_rate)} at another rate than {fps:g} fps" if off_rate else "")
                 + (f"; {len(offset_eps)} not starting at 0" if offset_eps else "")
                 + (f"; {len(collapse_eps)} collapsing in float32" if collapse_eps else "")
