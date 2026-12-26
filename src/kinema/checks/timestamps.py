@@ -229,11 +229,12 @@ def count_video_frames(ctx) -> tuple[dict, list]:
     broken: list = []
     if getattr(ctx, "root", None) is None:
         return counted, broken
-    av: Any
+    av: Any = None
     try:
-        import av
+        import av as _av
+        av = _av
     except ImportError:
-        av = None
+        pass
     by_file: dict = {}
     for seg in _segments(ctx):
         by_file.setdefault(seg.path, []).append(seg)
