@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `dropped-frames` now FAILs a video segment or file that is exactly one frame short. It used to allow one, though LeRobot returns the next episode's first frame for that last row with no error. Rows stamped slightly faster than the declared fps, whose last lookup still lands inside the segment, are not flagged.
+
 ## 0.3.0
 
 - Gate: now fails when a check that ran for the baseline cannot run now (removed column, crash, nothing decodable, missing local videos, new unreadable action columns). `--allow-unchecked` turns this off; recording a baseline from a partial audit warns.

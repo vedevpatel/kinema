@@ -245,11 +245,29 @@ def _past_segment_end(ctx, cam: str, eps: list) -> str:
             f"episode follows in the file, loading them fails ({len(eps) - followed})")
 
 
+def _frames_missing(ctx, ep: int, n_vid: int, seg_s: float) -> bool:
+    """Whether a segment of n_vid frames lasting seg_s seconds leaves a row of
+    the episode without a frame of its own.
+
+    Two or more frames short always counts. One frame short counts when the
+    last row's timestamp lands at or past the segment end, which is where the
+    loader then reads the next episode's first frame. Rows stamped slightly
+    faster than the declared fps can round to one frame "short" while every
+    lookup still lands inside the segment."""
+    rows = ctx.rows_for(ep)
+    if n_vid >= len(rows):
+        return False
+    if n_vid < len(rows) - 1:
+        return True
+    last = float(ctx.timestamp[rows[-1]])
+    return not (np.isfinite(last) and last < seg_s - 0.5 / ctx.fps)
+
+
 def _segment_is_short(ctx, ep: int, cam: str) -> bool:
     seg = (ctx.video_segments or {}).get(ep, {}).get(cam)
     if seg is None or not ctx.fps:
         return False
-    return int(round((seg[3] - seg[2]) * ctx.fps)) < len(ctx.rows_for(ep)) - 1
+    return _frames_missing(ctx, ep, int(round((seg[3] - seg[2]) * ctx.fps)), seg[3] - seg[2])
 
 
 def count_video_frames(ctx) -> tuple[dict, list]:
@@ -418,7 +436,9 @@ class DroppedFramesCheck(Check):
         short_counted: dict[str, list] = {}
         for (ep, cam), n_vid in sorted(counted.items()):
             n_rows = len(ctx.rows_for(ep))
-            if n_vid < n_rows - 1:
+            missing = (_frames_missing(ctx, ep, n_vid, n_vid / ctx.fps) if ctx.fps
+                       else n_vid < n_rows)
+            if missing:
                 short_counted.setdefault(cam, []).append((ep, n_vid, n_rows))
         for cam, bad in short_counted.items():
             n_vid_bad += len(bad)
@@ -446,12 +466,12 @@ class DroppedFramesCheck(Check):
                         if n_vid > n_rows + 1 and n_real > n_rows + 1:
                             long_.setdefault(cam, []).append((ep, n_real, n_rows))
                         continue
-                    if abs(n_vid - n_rows) > 1:
+                    if n_vid < n_rows or n_vid > n_rows + 1:
                         rate = _segment_matches_rows(ctx, ep, t1 - t0, cfg.grid_warn_frac)
                         if rate is not None:
                             off_fps.setdefault(cam, []).append((ep, rate))
                             continue
-                    if n_vid < n_rows - 1:
+                    if _frames_missing(ctx, ep, n_vid, t1 - t0):
                         short.setdefault(cam, []).append((ep, n_vid, n_rows))
                     elif n_vid > n_rows + 1:
                         long_.setdefault(cam, []).append((ep, n_vid, n_rows))
