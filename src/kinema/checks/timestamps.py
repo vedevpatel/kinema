@@ -219,6 +219,39 @@ def _segment_matches_rows(ctx, ep: int, seg_s: float, min_dev: float) -> float |
     return 1.0 / step
 
 
+def _past_segment_end(ctx, cam: str, eps: list) -> str:
+    """What a LeRobot lookup does for the rows past a too-short segment.
+
+    The loader adds the row's time to the episode's from_timestamp and reads
+    the shared MP4 there, without stopping at to_timestamp. When another
+    episode starts at that point, its frame is exactly where the loader asks,
+    so it is returned with no error. When none does (end of file), the lookup
+    raises. Reproduced in loader-verification/2026-12-26-short-segments."""
+    starts = {(c, chunk, file, round(t0 * ctx.fps))
+              for per_cam in ctx.video_segments.values()
+              for c, (chunk, file, t0, _) in per_cam.items()}
+    followed = 0
+    for ep in eps:
+        chunk, file, _, t1 = ctx.video_segments[ep][cam]
+        followed += (cam, chunk, file, round(t1 * ctx.fps)) in starts
+    if followed == len(eps):
+        return ("for the rows past the segment end LeRobot returns the next "
+                "episode's frames, with no error")
+    if not followed:
+        return ("no episode follows in the same file, so loading the rows past "
+                "the segment end fails")
+    return (f"for the rows past the segment end LeRobot returns the next episode's "
+            f"frames with no error ({followed} of {len(eps)} episodes); where no "
+            f"episode follows in the file, loading them fails ({len(eps) - followed})")
+
+
+def _segment_is_short(ctx, ep: int, cam: str) -> bool:
+    seg = (ctx.video_segments or {}).get(ep, {}).get(cam)
+    if seg is None or not ctx.fps:
+        return False
+    return int(round((seg[3] - seg[2]) * ctx.fps)) < len(ctx.rows_for(ep)) - 1
+
+
 def count_video_frames(ctx) -> tuple[dict, list]:
     """({(episode, camera): frames}, [(file, why)]) for the MP4s on disk.
 
@@ -370,7 +403,7 @@ class DroppedFramesCheck(Check):
                 )
         # video segment length vs frames in the data, from metadata alone
         # (v3 records every episode's [from, to) per camera). A segment
-        # shorter than the data means frame lookups past its end fail.
+        # shorter than the data leaves rows that point past its end.
         n_vid_bad = 0
         off_fps: dict[str, list] = {}
         # frames actually in the MP4s on disk (none when videos were not fetched)
@@ -390,11 +423,14 @@ class DroppedFramesCheck(Check):
         for cam, bad in short_counted.items():
             n_vid_bad += len(bad)
             ep, nv, nr = bad[0]
+            eps = [b[0] for b in bad]
+            consequence = "some rows have no frame of their own"
+            if all(_segment_is_short(ctx, e, cam) for e in eps):
+                consequence += "; " + _past_segment_end(ctx, cam, eps)
             res.findings.append(Finding(
                 self.id, Severity.FAIL,
                 f"camera {cam}: {len(bad)} episode(s) with fewer video frames than rows, counted "
-                f"in the file (e.g. episode {ep}: {nv} video frames, {nr} rows) - some rows "
-                "have no frame of their own",
+                f"in the file (e.g. episode {ep}: {nv} video frames, {nr} rows) - {consequence}",
                 details={"camera": cam, "episodes": [b[0] for b in bad], "counted": True}))
         if ctx.video_segments and ctx.fps:
             short: dict[str, list] = {}
@@ -425,8 +461,8 @@ class DroppedFramesCheck(Check):
                 res.findings.append(Finding(
                     self.id, Severity.FAIL,
                     f"camera {cam}: {len(bad)} episode(s) whose video segment is shorter than "
-                    f"the data (e.g. episode {ep}: {nv} video frames, {nr} rows) - frame "
-                    "lookups past the segment end fail",
+                    f"the data (e.g. episode {ep}: {nv} video frames, {nr} rows) - "
+                    f"{_past_segment_end(ctx, cam, [b[0] for b in bad])}",
                     details={"camera": cam, "episodes": [b[0] for b in bad]},
                 ))
             for cam, bad in long_.items():

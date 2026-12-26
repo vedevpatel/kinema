@@ -48,6 +48,34 @@ def test_truncated_video_still_fails(hz, segment_s):
     assert _dropped(_frames(900, hz, segment_s)).verdict == Severity.FAIL
 
 
+def _shared_file(short: dict, rows: int = 90, fps: float = 30.0, n_eps: int = 3):
+    """Episodes back to back in one MP4; `short` maps episode -> missing frames."""
+    segments, start = {}, 0
+    for ep in range(n_eps):
+        end = start + rows - short.get(ep, 0)
+        segments[ep] = {"cam": (0, 0, start / fps, end / fps)}
+        start = end
+    return SimpleNamespace(
+        fps=fps, present_columns=None, null_counts={}, unreadable_files=[],
+        duplicate_episode_ids={}, episode_ids_by_position=None,
+        frame_index=np.tile(np.arange(rows), n_eps), timestamp=np.tile(np.arange(rows) / fps, n_eps),
+        video_segments=segments, episode_ids=lambda: list(range(n_eps)),
+        rows_for=lambda ep: np.arange(ep * rows, (ep + 1) * rows), meta_for=lambda ep: None,
+    )
+
+
+@pytest.mark.parametrize("short,says,never_says", [
+    ({0: 2}, "returns the next episode's frames, with no error", "fail"),
+    ({2: 2}, "loading the rows past the segment end fails", "no error"),
+    ({0: 2, 2: 2}, "with no error (1 of 2 episodes)", "frames, with no error"),
+])
+def test_short_segment_says_what_the_loader_does(short, says, never_says):
+    res = _dropped(_shared_file(short))
+    assert res.verdict == Severity.FAIL
+    (message,) = [f.message for f in res.findings if f.severity == Severity.FAIL]
+    assert says in message and never_says not in message
+
+
 def _calib(scale: float, offset: float, joint_scale: float = 1.0):
     """Six joints; the last barely moves (amplitude `scale`) and reads `offset` away."""
     rng = np.random.default_rng(0)
