@@ -6,22 +6,143 @@
   "fps": 30.0,
   "truncated": true,
   "video_audited": 5,
-  "score": 100,
+  "score": 59,
   "score_model": "tiered-v3",
-  "verdict": "INFO",
+  "partial": true,
+  "unchecked": [
+    "unread-action-columns"
+  ],
+  "unread_columns": [
+    "actions.end.orientation",
+    "actions.end.position",
+    "actions.head.position",
+    "actions.robot.velocity",
+    "actions.waist.position"
+  ],
+  "verdict": "FAIL",
   "checks": [
     {
       "id": "stats-drift",
       "title": "Stats drift (stored normalization stats vs actual data)",
-      "verdict": "PASS",
+      "verdict": "FAIL",
       "weight": 6,
       "weight_basis": "measured",
-      "summary": "data matches the stored stats (worst 0% of the FAIL threshold)",
+      "summary": "worst error 6.8x the FAIL threshold",
       "skipped": false,
       "skip_reason": "",
-      "details": {},
-      "findings": [],
-      "charge": 0
+      "details": {
+        "robustness": {
+          "probed": [],
+          "skipped": "not probed"
+        }
+      },
+      "findings": [
+        {
+          "severity": "FAIL",
+          "message": "observation.state.mean: meta/stats.json is off by 0.57 std devs on dim 12 (stored -1.22535, aggregated per-episode stats (8233 episodes) -1.00599). Normalization at training and inference will disagree.",
+          "episode_index": null,
+          "details": {
+            "feature": "observation.state",
+            "stat": "mean",
+            "dim": 12,
+            "error": 0.566586488643374,
+            "unit": "std devs",
+            "reference": "meta/stats.json"
+          }
+        },
+        {
+          "severity": "FAIL",
+          "message": "observation.state.min: meta/stats.json is off by 62.9% of the range on dim 1 (stored 0.565485, aggregated per-episode stats (8233 episodes) -1.77931). Normalization at training and inference will disagree.",
+          "episode_index": null,
+          "details": {
+            "feature": "observation.state",
+            "stat": "min",
+            "dim": 1,
+            "error": 0.628711067077899,
+            "unit": "of range",
+            "reference": "meta/stats.json"
+          }
+        },
+        {
+          "severity": "FAIL",
+          "message": "observation.state.max: meta/stats.json is off by 67.7% of the range on dim 12 (stored -0.693727, aggregated per-episode stats (8233 episodes) 1.51475). Normalization at training and inference will disagree.",
+          "episode_index": null,
+          "details": {
+            "feature": "observation.state",
+            "stat": "max",
+            "dim": 12,
+            "error": 0.6768716953844297,
+            "unit": "of range",
+            "reference": "meta/stats.json"
+          }
+        },
+        {
+          "severity": "FAIL",
+          "message": "observation.state.std: meta/stats.json is off by 155.5% on dim 2 (stored 0.23379, aggregated per-episode stats (8233 episodes) 0.597337). Normalization at training and inference will disagree.",
+          "episode_index": null,
+          "details": {
+            "feature": "observation.state",
+            "stat": "std",
+            "dim": 2,
+            "error": 1.555011492465545,
+            "unit": "relative",
+            "reference": "meta/stats.json"
+          }
+        },
+        {
+          "severity": "FAIL",
+          "message": "action.mean: meta/stats.json is off by 0.57 std devs on dim 12 (stored -1.22535, aggregated per-episode stats (8233 episodes) -1.00599). Normalization at training and inference will disagree.",
+          "episode_index": null,
+          "details": {
+            "feature": "action",
+            "stat": "mean",
+            "dim": 12,
+            "error": 0.566586488643374,
+            "unit": "std devs",
+            "reference": "meta/stats.json"
+          }
+        },
+        {
+          "severity": "FAIL",
+          "message": "action.min: meta/stats.json is off by 62.9% of the range on dim 1 (stored 0.565485, aggregated per-episode stats (8233 episodes) -1.77931). Normalization at training and inference will disagree.",
+          "episode_index": null,
+          "details": {
+            "feature": "action",
+            "stat": "min",
+            "dim": 1,
+            "error": 0.628711067077899,
+            "unit": "of range",
+            "reference": "meta/stats.json"
+          }
+        },
+        {
+          "severity": "FAIL",
+          "message": "action.max: meta/stats.json is off by 67.7% of the range on dim 12 (stored -0.693727, aggregated per-episode stats (8233 episodes) 1.51475). Normalization at training and inference will disagree.",
+          "episode_index": null,
+          "details": {
+            "feature": "action",
+            "stat": "max",
+            "dim": 12,
+            "error": 0.6768716953844297,
+            "unit": "of range",
+            "reference": "meta/stats.json"
+          }
+        },
+        {
+          "severity": "FAIL",
+          "message": "action.std: meta/stats.json is off by 155.5% on dim 2 (stored 0.23379, aggregated per-episode stats (8233 episodes) 0.597337). Normalization at training and inference will disagree.",
+          "episode_index": null,
+          "details": {
+            "feature": "action",
+            "stat": "std",
+            "dim": 2,
+            "error": 1.555011492465545,
+            "unit": "relative",
+            "reference": "meta/stats.json"
+          }
+        }
+      ],
+      "charge": 25
     },
     {
       "id": "timestamp-grid",
@@ -52,51 +173,2193 @@
     {
       "id": "calibration-drift",
       "title": "Calibration drift (action vs state on still frames)",
-      "verdict": "SKIP",
+      "verdict": "PASS",
       "weight": 10,
       "weight_basis": "measured",
-      "summary": "",
-      "skipped": true,
-      "skip_reason": "observation.state or action column missing",
-      "details": {},
+      "summary": "14 joint(s) + 0 gripper(s) agree; worst offset +0.0% of range (joint 0); not compared: 2 gripper in different units",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "per_joint": {
+          "0": {
+            "joint": 0,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 130235
+          },
+          "1": {
+            "joint": 1,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 129555
+          },
+          "2": {
+            "joint": 2,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 129445
+          },
+          "3": {
+            "joint": 3,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 129362
+          },
+          "4": {
+            "joint": 4,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 128809
+          },
+          "5": {
+            "joint": 5,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 128656
+          },
+          "6": {
+            "joint": 6,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 130092
+          },
+          "7": {
+            "joint": 7,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 127677
+          },
+          "8": {
+            "joint": 8,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 127430
+          },
+          "9": {
+            "joint": 9,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 127555
+          },
+          "10": {
+            "joint": 10,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 127479
+          },
+          "11": {
+            "joint": 11,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 127428
+          },
+          "12": {
+            "joint": 12,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 127782
+          },
+          "13": {
+            "joint": 13,
+            "offset_fraction": 0.0,
+            "scale_error": 0.0,
+            "r2": 1.0,
+            "line_vs_step": 0.0,
+            "still_frames": 128305
+          }
+        },
+        "compared_joints": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "compared_grippers": [],
+        "compared_deltas": [],
+        "excluded_joints": {
+          "14": "gripper in different units",
+          "15": "gripper in different units"
+        }
+      },
       "findings": [],
       "charge": 0
     },
     {
       "id": "idle-segments",
       "title": "Idle segments (policy learns to do nothing)",
-      "verdict": "SKIP",
+      "verdict": "WARN",
       "weight": 6,
       "weight_basis": "measured",
-      "summary": "",
-      "skipped": true,
-      "skip_reason": "action column missing",
-      "details": {},
-      "findings": [],
-      "charge": 0
+      "summary": "90/250 episodes flagged; worst 66% idle",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "robustness": {
+          "probed": [],
+          "skipped": "not probed"
+        }
+      },
+      "findings": [
+        {
+          "severity": "WARN",
+          "message": "episode 0: 46% of frames idle in runs >= 2s; ends with 17.6s idle",
+          "episode_index": 0,
+          "details": {
+            "idle_fraction": 0.4636283961437336,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.633333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 2: 51% of frames idle in runs >= 2s; ends with 19.5s idle",
+          "episode_index": 2,
+          "details": {
+            "idle_fraction": 0.5108979947689625,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 19.533333333333335
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 5: 50% of frames idle in runs >= 2s; ends with 18.9s idle",
+          "episode_index": 5,
+          "details": {
+            "idle_fraction": 0.5008849557522124,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 18.866666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 7: 37% of frames idle in runs >= 2s; ends with 14.1s idle",
+          "episode_index": 7,
+          "details": {
+            "idle_fraction": 0.37160385626643294,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.133333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 11: 35% of frames idle in runs >= 2s; ends with 13.0s idle",
+          "episode_index": 11,
+          "details": {
+            "idle_fraction": 0.3469387755102041,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 13.033333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 14: 46% of frames idle in runs >= 2s; ends with 17.3s idle",
+          "episode_index": 14,
+          "details": {
+            "idle_fraction": 0.46181172291296624,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.333333333333332
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 16: 55% of frames idle in runs >= 2s; ends with 21.5s idle",
+          "episode_index": 16,
+          "details": {
+            "idle_fraction": 0.5507246376811594,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 21.533333333333335
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 18: 33% of frames idle in runs >= 2s; ends with 12.3s idle",
+          "episode_index": 18,
+          "details": {
+            "idle_fraction": 0.32653061224489793,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.266666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 20: 66% of frames idle in runs >= 2s; ends with 34.2s idle",
+          "episode_index": 20,
+          "details": {
+            "idle_fraction": 0.6623628147191737,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 34.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 23: ends with 4.0s idle - trim if you want shorter episodes",
+          "episode_index": 23,
+          "details": {
+            "idle_fraction": 0.10554089709762533,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 25: 53% of frames idle in runs >= 2s; ends with 20.7s idle",
+          "episode_index": 25,
+          "details": {
+            "idle_fraction": 0.5262267343485617,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 20.733333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 27: ends with 11.1s idle - trim if you want shorter episodes",
+          "episode_index": 27,
+          "details": {
+            "idle_fraction": 0.2953138815207781,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 11.133333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 29: 63% of frames idle in runs >= 2s; ends with 34.8s idle",
+          "episode_index": 29,
+          "details": {
+            "idle_fraction": 0.6283824413710163,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 34.833333333333336
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 32: 50% of frames idle in runs >= 2s; ends with 19.1s idle",
+          "episode_index": 32,
+          "details": {
+            "idle_fraction": 0.503957783641161,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 19.1
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 34: ends with 2.6s idle - trim if you want shorter episodes",
+          "episode_index": 34,
+          "details": {
+            "idle_fraction": 0.0673665791776028,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.566666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 39: 32% of frames idle in runs >= 2s; ends with 12.1s idle",
+          "episode_index": 39,
+          "details": {
+            "idle_fraction": 0.32180851063829785,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.1
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 41: 38% of frames idle in runs >= 2s; ends with 14.4s idle",
+          "episode_index": 41,
+          "details": {
+            "idle_fraction": 0.382171226831421,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.433333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 43: 38% of frames idle in runs >= 2s; ends with 14.2s idle",
+          "episode_index": 43,
+          "details": {
+            "idle_fraction": 0.37677304964539005,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.166666666666666
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 45: 37% of frames idle in runs >= 2s; ends with 14.0s idle",
+          "episode_index": 45,
+          "details": {
+            "idle_fraction": 0.3723404255319149,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 48: 41% of frames idle in runs >= 2s; ends with 15.5s idle",
+          "episode_index": 48,
+          "details": {
+            "idle_fraction": 0.41134751773049644,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 15.466666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 50: 38% of frames idle in runs >= 2s; ends with 14.5s idle",
+          "episode_index": 50,
+          "details": {
+            "idle_fraction": 0.3834652594547054,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.533333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 52: 40% of frames idle in runs >= 2s; ends with 14.9s idle",
+          "episode_index": 52,
+          "details": {
+            "idle_fraction": 0.3973333333333333,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.9
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 54: 42% of frames idle in runs >= 2s; ends with 15.6s idle",
+          "episode_index": 54,
+          "details": {
+            "idle_fraction": 0.416,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 15.6
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 57: 43% of frames idle in runs >= 2s; ends with 16.3s idle",
+          "episode_index": 57,
+          "details": {
+            "idle_fraction": 0.4322409211691763,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.266666666666666
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 59: 45% of frames idle in runs >= 2s; ends with 17.2s idle",
+          "episode_index": 59,
+          "details": {
+            "idle_fraction": 0.4482158398607485,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.166666666666668
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 61: 41% of frames idle in runs >= 2s; ends with 15.5s idle",
+          "episode_index": 61,
+          "details": {
+            "idle_fraction": 0.41495992876224397,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 15.533333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 63: 45% of frames idle in runs >= 2s; ends with 16.9s idle",
+          "episode_index": 63,
+          "details": {
+            "idle_fraction": 0.4469964664310954,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.866666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 66: 46% of frames idle in runs >= 2s; ends with 17.4s idle",
+          "episode_index": 66,
+          "details": {
+            "idle_fraction": 0.46352313167259784,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.366666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 68: 46% of frames idle in runs >= 2s; ends with 17.4s idle",
+          "episode_index": 68,
+          "details": {
+            "idle_fraction": 0.46365248226950356,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.433333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 70: ends with 4.5s idle - trim if you want shorter episodes",
+          "episode_index": 70,
+          "details": {
+            "idle_fraction": 0.10728582866293035,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.466666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 72: ends with 3.9s idle - trim if you want shorter episodes",
+          "episode_index": 72,
+          "details": {
+            "idle_fraction": 0.09379968203497616,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.933333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 75: 49% of frames idle in runs >= 2s; ends with 18.4s idle",
+          "episode_index": 75,
+          "details": {
+            "idle_fraction": 0.4880636604774536,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 18.4
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 77: 51% of frames idle in runs >= 2s; ends with 19.7s idle",
+          "episode_index": 77,
+          "details": {
+            "idle_fraction": 0.5051282051282051,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 19.7
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 79: 47% of frames idle in runs >= 2s; ends with 18.1s idle",
+          "episode_index": 79,
+          "details": {
+            "idle_fraction": 0.4692640692640693,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 18.066666666666666
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 82: 44% of frames idle in runs >= 2s; ends with 16.7s idle",
+          "episode_index": 82,
+          "details": {
+            "idle_fraction": 0.44140969162995597,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.7
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 84: 52% of frames idle in runs >= 2s; ends with 24.0s idle",
+          "episode_index": 84,
+          "details": {
+            "idle_fraction": 0.5175879396984925,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 24.033333333333335
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 86: 44% of frames idle in runs >= 2s; ends with 17.4s idle",
+          "episode_index": 86,
+          "details": {
+            "idle_fraction": 0.44003378378378377,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.366666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 88: 38% of frames idle in runs >= 2s; ends with 14.3s idle",
+          "episode_index": 88,
+          "details": {
+            "idle_fraction": 0.37565674255691767,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.3
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 91: 41% of frames idle in runs >= 2s; ends with 17.5s idle",
+          "episode_index": 91,
+          "details": {
+            "idle_fraction": 0.41455696202531644,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.466666666666665
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 93: ends with 3.4s idle - trim if you want shorter episodes",
+          "episode_index": 93,
+          "details": {
+            "idle_fraction": 0.0819277108433735,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.4
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 97: ends with 3.4s idle - trim if you want shorter episodes",
+          "episode_index": 97,
+          "details": {
+            "idle_fraction": 0.08492922564529559,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.4
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 102: 48% of frames idle in runs >= 2s; ends with 18.1s idle",
+          "episode_index": 102,
+          "details": {
+            "idle_fraction": 0.47925860547219773,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 18.1
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 104: 30% of frames idle in runs >= 2s; ends with 11.6s idle",
+          "episode_index": 104,
+          "details": {
+            "idle_fraction": 0.30332167832167833,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 11.566666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 109: ends with 8.1s idle - trim if you want shorter episodes",
+          "episode_index": 109,
+          "details": {
+            "idle_fraction": 0.15551306564690887,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 8.133333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 111: 32% of frames idle in runs >= 2s; ends with 12.2s idle",
+          "episode_index": 111,
+          "details": {
+            "idle_fraction": 0.32133450395083407,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 113: ends with 4.3s idle - trim if you want shorter episodes",
+          "episode_index": 113,
+          "details": {
+            "idle_fraction": 0.09226401703335699,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.333333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 116: ends with 3.3s idle - trim if you want shorter episodes",
+          "episode_index": 116,
+          "details": {
+            "idle_fraction": 0.08235294117647059,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.2666666666666666
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 118: 33% of frames idle in runs >= 2s; ends with 12.7s idle",
+          "episode_index": 118,
+          "details": {
+            "idle_fraction": 0.3298611111111111,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.666666666666666
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 120: 38% of frames idle in runs >= 2s; ends with 14.4s idle",
+          "episode_index": 120,
+          "details": {
+            "idle_fraction": 0.3826395039858282,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.4
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 122: 38% of frames idle in runs >= 2s; ends with 14.5s idle",
+          "episode_index": 122,
+          "details": {
+            "idle_fraction": 0.3756476683937824,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.5
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 125: 39% of frames idle in runs >= 2s; ends with 15.1s idle",
+          "episode_index": 125,
+          "details": {
+            "idle_fraction": 0.38605442176870747,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 15.133333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 129: 37% of frames idle in runs >= 2s; ends with 14.1s idle",
+          "episode_index": 129,
+          "details": {
+            "idle_fraction": 0.373015873015873,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.1
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 134: 42% of frames idle in runs >= 2s; ends with 16.3s idle",
+          "episode_index": 134,
+          "details": {
+            "idle_fraction": 0.4226447709593777,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.3
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 136: ends with 6.4s idle - trim if you want shorter episodes",
+          "episode_index": 136,
+          "details": {
+            "idle_fraction": 0.12722478576137114,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.433333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 138: 48% of frames idle in runs >= 2s; ends with 18.6s idle",
+          "episode_index": 138,
+          "details": {
+            "idle_fraction": 0.48479582971329277,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 18.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 140: ends with 5.8s idle - trim if you want shorter episodes",
+          "episode_index": 140,
+          "details": {
+            "idle_fraction": 0.11657681940700809,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 5.766666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 143: 37% of frames idle in runs >= 2s; ends with 16.2s idle",
+          "episode_index": 143,
+          "details": {
+            "idle_fraction": 0.37432744043043814,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.233333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 145: 42% of frames idle in runs >= 2s; ends with 16.0s idle",
+          "episode_index": 145,
+          "details": {
+            "idle_fraction": 0.42328042328042326,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 147: 60% of frames idle in runs >= 2s; ends with 41.2s idle",
+          "episode_index": 147,
+          "details": {
+            "idle_fraction": 0.5972959922742637,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 41.233333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 152: 44% of frames idle in runs >= 2s; ends with 16.5s idle",
+          "episode_index": 152,
+          "details": {
+            "idle_fraction": 0.4391111111111111,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.466666666666665
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 154: 45% of frames idle in runs >= 2s; ends with 19.0s idle",
+          "episode_index": 154,
+          "details": {
+            "idle_fraction": 0.44592476489028215,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 18.966666666666665
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 156: 44% of frames idle in runs >= 2s; ends with 16.7s idle",
+          "episode_index": 156,
+          "details": {
+            "idle_fraction": 0.4438549955791335,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.733333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 159: 36% of frames idle in runs >= 2s; ends with 13.4s idle",
+          "episode_index": 159,
+          "details": {
+            "idle_fraction": 0.3561278863232682,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 13.366666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 161: ends with 4.5s idle - trim if you want shorter episodes",
+          "episode_index": 161,
+          "details": {
+            "idle_fraction": 0.08959156785243742,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.533333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 163: 43% of frames idle in runs >= 2s; ends with 16.2s idle",
+          "episode_index": 163,
+          "details": {
+            "idle_fraction": 0.43365983971504896,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.233333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 168: 31% of frames idle in runs >= 2s; ends with 11.9s idle",
+          "episode_index": 168,
+          "details": {
+            "idle_fraction": 0.31393298059964725,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 11.866666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 170: ends with 2.6s idle - trim if you want shorter episodes",
+          "episode_index": 170,
+          "details": {
+            "idle_fraction": 0.0531271015467384,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.6333333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 172: ends with 10.2s idle - trim if you want shorter episodes",
+          "episode_index": 172,
+          "details": {
+            "idle_fraction": 0.2709620476610768,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 10.233333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 174: 36% of frames idle in runs >= 2s; ends with 13.4s idle",
+          "episode_index": 174,
+          "details": {
+            "idle_fraction": 0.35765124555160144,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 13.4
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 179: 51% of frames idle in runs >= 2s; ends with 21.2s idle",
+          "episode_index": 179,
+          "details": {
+            "idle_fraction": 0.5104501607717041,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 21.166666666666668
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 181: ends with 2.8s idle - trim if you want shorter episodes",
+          "episode_index": 181,
+          "details": {
+            "idle_fraction": 0.07253886010362694,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.8
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 183: 44% of frames idle in runs >= 2s; ends with 16.6s idle",
+          "episode_index": 183,
+          "details": {
+            "idle_fraction": 0.4418811002661934,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 186: ends with 7.2s idle - trim if you want shorter episodes",
+          "episode_index": 186,
+          "details": {
+            "idle_fraction": 0.19077196095829635,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 7.166666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 188: 37% of frames idle in runs >= 2s; ends with 13.9s idle",
+          "episode_index": 188,
+          "details": {
+            "idle_fraction": 0.37023914968999116,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 13.933333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 195: ends with 3.4s idle - trim if you want shorter episodes",
+          "episode_index": 195,
+          "details": {
+            "idle_fraction": 0.08265139116202946,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.3666666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 197: 44% of frames idle in runs >= 2s; ends with 16.7s idle",
+          "episode_index": 197,
+          "details": {
+            "idle_fraction": 0.442188879082083,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.7
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 199: 46% of frames idle in runs >= 2s; ends with 19.2s idle",
+          "episode_index": 199,
+          "details": {
+            "idle_fraction": 0.4648342764753436,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 19.166666666666668
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 202: ends with 4.9s idle - trim if you want shorter episodes",
+          "episode_index": 202,
+          "details": {
+            "idle_fraction": 0.08729216152019002,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.9
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 206: 32% of frames idle in runs >= 2s; ends with 12.3s idle",
+          "episode_index": 206,
+          "details": {
+            "idle_fraction": 0.3165098374679213,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.333333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 211: ends with 2.5s idle - trim if you want shorter episodes",
+          "episode_index": 211,
+          "details": {
+            "idle_fraction": 0.038461538461538464,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.533333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 213: ends with 4.1s idle - trim if you want shorter episodes",
+          "episode_index": 213,
+          "details": {
+            "idle_fraction": 0.07429598562013182,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.133333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 215: ends with 4.6s idle - trim if you want shorter episodes",
+          "episode_index": 215,
+          "details": {
+            "idle_fraction": 0.08787684413085312,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.566666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 217: ends with 4.8s idle - trim if you want shorter episodes",
+          "episode_index": 217,
+          "details": {
+            "idle_fraction": 0.08092812676853424,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.766666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 220: ends with 10.9s idle - trim if you want shorter episodes",
+          "episode_index": 220,
+          "details": {
+            "idle_fraction": 0.2931188561215371,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 10.933333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 222: ends with 8.2s idle - trim if you want shorter episodes",
+          "episode_index": 222,
+          "details": {
+            "idle_fraction": 0.22111913357400723,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 8.166666666666666
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 224: 40% of frames idle in runs >= 2s; ends with 15.3s idle",
+          "episode_index": 224,
+          "details": {
+            "idle_fraction": 0.4042365401588703,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 15.266666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 227: 31% of frames idle in runs >= 2s; ends with 11.5s idle",
+          "episode_index": 227,
+          "details": {
+            "idle_fraction": 0.3086529884032114,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 11.533333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 233: ends with 4.3s idle - trim if you want shorter episodes",
+          "episode_index": 233,
+          "details": {
+            "idle_fraction": 0.09453471196454949,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.266666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 238: ends with 4.7s idle - trim if you want shorter episodes",
+          "episode_index": 238,
+          "details": {
+            "idle_fraction": 0.08980115458627325,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.666666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 242: ends with 6.1s idle - trim if you want shorter episodes",
+          "episode_index": 242,
+          "details": {
+            "idle_fraction": 0.16264521894548703,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.066666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 245: ends with 10.3s idle - trim if you want shorter episodes",
+          "episode_index": 245,
+          "details": {
+            "idle_fraction": 0.2761394101876676,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 10.3
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 247: ends with 3.8s idle - trim if you want shorter episodes",
+          "episode_index": 247,
+          "details": {
+            "idle_fraction": 0.07871321013004791,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.8333333333333335
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 249: ends with 5.0s idle - trim if you want shorter episodes",
+          "episode_index": 249,
+          "details": {
+            "idle_fraction": 0.09079829372333943,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.966666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 251: ends with 4.1s idle - trim if you want shorter episodes",
+          "episode_index": 251,
+          "details": {
+            "idle_fraction": 0.07682698313554029,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.1
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 254: ends with 4.2s idle - trim if you want shorter episodes",
+          "episode_index": 254,
+          "details": {
+            "idle_fraction": 0.10860121633362294,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.166666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 256: ends with 2.1s idle - trim if you want shorter episodes",
+          "episode_index": 256,
+          "details": {
+            "idle_fraction": 0.05201342281879195,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.066666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 260: ends with 4.6s idle - trim if you want shorter episodes",
+          "episode_index": 260,
+          "details": {
+            "idle_fraction": 0.08996088657105607,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 265: ends with 3.5s idle - trim if you want shorter episodes",
+          "episode_index": 265,
+          "details": {
+            "idle_fraction": 0.06433823529411764,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.5
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 267: ends with 5.3s idle - trim if you want shorter episodes",
+          "episode_index": 267,
+          "details": {
+            "idle_fraction": 0.09636363636363636,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 5.3
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 272: ends with 4.6s idle - trim if you want shorter episodes",
+          "episode_index": 272,
+          "details": {
+            "idle_fraction": 0.08544891640866874,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 274: ends with 4.7s idle - trim if you want shorter episodes",
+          "episode_index": 274,
+          "details": {
+            "idle_fraction": 0.07746863066012002,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.733333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 276: ends with 3.8s idle - trim if you want shorter episodes",
+          "episode_index": 276,
+          "details": {
+            "idle_fraction": 0.06693830034924331,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.8333333333333335
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 279: ends with 10.3s idle - trim if you want shorter episodes",
+          "episode_index": 279,
+          "details": {
+            "idle_fraction": 0.27737881508078993,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 10.3
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 281: ends with 4.2s idle - trim if you want shorter episodes",
+          "episode_index": 281,
+          "details": {
+            "idle_fraction": 0.07559523809523809,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.233333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 285: ends with 3.2s idle - trim if you want shorter episodes",
+          "episode_index": 285,
+          "details": {
+            "idle_fraction": 0.06073888541014402,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.2333333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 288: ends with 5.2s idle - trim if you want shorter episodes",
+          "episode_index": 288,
+          "details": {
+            "idle_fraction": 0.11134751773049645,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 5.233333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 292: ends with 3.9s idle - trim if you want shorter episodes",
+          "episode_index": 292,
+          "details": {
+            "idle_fraction": 0.08055555555555556,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.8666666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 299: 37% of frames idle in runs >= 2s; ends with 14.1s idle",
+          "episode_index": 299,
+          "details": {
+            "idle_fraction": 0.3731211317418214,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.066666666666666
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 304: 53% of frames idle in runs >= 2s; ends with 26.4s idle",
+          "episode_index": 304,
+          "details": {
+            "idle_fraction": 0.5262110152621101,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 26.433333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 306: ends with 7.2s idle - trim if you want shorter episodes",
+          "episode_index": 306,
+          "details": {
+            "idle_fraction": 0.19064430714916153,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 7.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 308: ends with 5.7s idle - trim if you want shorter episodes",
+          "episode_index": 308,
+          "details": {
+            "idle_fraction": 0.15539305301645337,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 5.666666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 310: 41% of frames idle in runs >= 2s; ends with 18.5s idle",
+          "episode_index": 310,
+          "details": {
+            "idle_fraction": 0.40778839088905217,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 18.5
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 315: ends with 8.4s idle - trim if you want shorter episodes",
+          "episode_index": 315,
+          "details": {
+            "idle_fraction": 0.21810344827586206,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 8.433333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 317: 43% of frames idle in runs >= 2s; ends with 16.2s idle",
+          "episode_index": 317,
+          "details": {
+            "idle_fraction": 0.4270650263620387,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 16.2
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 319: ends with 4.3s idle - trim if you want shorter episodes",
+          "episode_index": 319,
+          "details": {
+            "idle_fraction": 0.11353711790393013,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.333333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 324: ends with 9.1s idle - trim if you want shorter episodes",
+          "episode_index": 324,
+          "details": {
+            "idle_fraction": 0.21496062992125983,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 9.1
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 326: 51% of frames idle in runs >= 2s; ends with 21.1s idle",
+          "episode_index": 326,
+          "details": {
+            "idle_fraction": 0.5076305220883535,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 21.066666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 328: ends with 6.3s idle - trim if you want shorter episodes",
+          "episode_index": 328,
+          "details": {
+            "idle_fraction": 0.1675485008818342,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.333333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 331: ends with 6.2s idle - trim if you want shorter episodes",
+          "episode_index": 331,
+          "details": {
+            "idle_fraction": 0.16389132340052587,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.233333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 333: ends with 9.0s idle - trim if you want shorter episodes",
+          "episode_index": 333,
+          "details": {
+            "idle_fraction": 0.238898756660746,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 8.966666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 335: 41% of frames idle in runs >= 2s; ends with 15.7s idle",
+          "episode_index": 335,
+          "details": {
+            "idle_fraction": 0.4058469475494411,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 15.733333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 337: 39% of frames idle in runs >= 2s; ends with 15.0s idle",
+          "episode_index": 337,
+          "details": {
+            "idle_fraction": 0.3887931034482759,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 15.033333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 340: 48% of frames idle in runs >= 2s; ends with 19.3s idle",
+          "episode_index": 340,
+          "details": {
+            "idle_fraction": 0.4845188284518828,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 19.3
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 342: ends with 7.5s idle - trim if you want shorter episodes",
+          "episode_index": 342,
+          "details": {
+            "idle_fraction": 0.19840566873339238,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 7.466666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 344: ends with 5.9s idle - trim if you want shorter episodes",
+          "episode_index": 344,
+          "details": {
+            "idle_fraction": 0.15017064846416384,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 5.866666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 347: ends with 4.5s idle - trim if you want shorter episodes",
+          "episode_index": 347,
+          "details": {
+            "idle_fraction": 0.11713286713286714,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.466666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 349: ends with 5.4s idle - trim if you want shorter episodes",
+          "episode_index": 349,
+          "details": {
+            "idle_fraction": 0.1419753086419753,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 5.366666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 351: ends with 4.3s idle - trim if you want shorter episodes",
+          "episode_index": 351,
+          "details": {
+            "idle_fraction": 0.10987124463519313,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.266666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 353: ends with 8.3s idle - trim if you want shorter episodes",
+          "episode_index": 353,
+          "details": {
+            "idle_fraction": 0.21735319894829097,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 8.266666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 356: ends with 6.4s idle - trim if you want shorter episodes",
+          "episode_index": 356,
+          "details": {
+            "idle_fraction": 0.1671018276762402,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.4
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 358: ends with 5.9s idle - trim if you want shorter episodes",
+          "episode_index": 358,
+          "details": {
+            "idle_fraction": 0.1568281938325991,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 5.933333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 360: ends with 5.8s idle - trim if you want shorter episodes",
+          "episode_index": 360,
+          "details": {
+            "idle_fraction": 0.14607679465776294,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 5.833333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 362: ends with 8.3s idle - trim if you want shorter episodes",
+          "episode_index": 362,
+          "details": {
+            "idle_fraction": 0.22044444444444444,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 8.266666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 365: ends with 9.5s idle - trim if you want shorter episodes",
+          "episode_index": 365,
+          "details": {
+            "idle_fraction": 0.2524271844660194,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 9.533333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 369: ends with 10.0s idle - trim if you want shorter episodes",
+          "episode_index": 369,
+          "details": {
+            "idle_fraction": 0.2527379949452401,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 10.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 371: ends with 2.6s idle - trim if you want shorter episodes",
+          "episode_index": 371,
+          "details": {
+            "idle_fraction": 0.06582278481012659,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.6
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 374: ends with 5.5s idle - trim if you want shorter episodes",
+          "episode_index": 374,
+          "details": {
+            "idle_fraction": 0.13781512605042018,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 5.466666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 376: ends with 10.2s idle - trim if you want shorter episodes",
+          "episode_index": 376,
+          "details": {
+            "idle_fraction": 0.261986301369863,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 10.2
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 378: 34% of frames idle in runs >= 2s; ends with 12.9s idle",
+          "episode_index": 378,
+          "details": {
+            "idle_fraction": 0.3421516754850088,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.933333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 381: 32% of frames idle in runs >= 2s; ends with 12.0s idle",
+          "episode_index": 381,
+          "details": {
+            "idle_fraction": 0.31886625332152346,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 383: 33% of frames idle in runs >= 2s; ends with 12.4s idle",
+          "episode_index": 383,
+          "details": {
+            "idle_fraction": 0.3297777777777778,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.366666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 385: ends with 6.8s idle - trim if you want shorter episodes",
+          "episode_index": 385,
+          "details": {
+            "idle_fraction": 0.17982456140350878,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.833333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 387: ends with 7.1s idle - trim if you want shorter episodes",
+          "episode_index": 387,
+          "details": {
+            "idle_fraction": 0.18673647469458987,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 7.133333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 390: ends with 9.8s idle - trim if you want shorter episodes",
+          "episode_index": 390,
+          "details": {
+            "idle_fraction": 0.24624373956594323,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 9.833333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 392: ends with 6.5s idle - trim if you want shorter episodes",
+          "episode_index": 392,
+          "details": {
+            "idle_fraction": 0.1696969696969697,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.533333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 394: ends with 9.0s idle - trim if you want shorter episodes",
+          "episode_index": 394,
+          "details": {
+            "idle_fraction": 0.22765598650927488,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 9.0
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 396: ends with 6.7s idle - trim if you want shorter episodes",
+          "episode_index": 396,
+          "details": {
+            "idle_fraction": 0.17493472584856398,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.7
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 399: 46% of frames idle in runs >= 2s; ends with 17.1s idle",
+          "episode_index": 399,
+          "details": {
+            "idle_fraction": 0.45567375886524825,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.133333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 401: 46% of frames idle in runs >= 2s; ends with 17.2s idle",
+          "episode_index": 401,
+          "details": {
+            "idle_fraction": 0.46278026905829595,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.2
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 403: 48% of frames idle in runs >= 2s; ends with 17.9s idle",
+          "episode_index": 403,
+          "details": {
+            "idle_fraction": 0.481581311769991,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.866666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 410: 51% of frames idle in runs >= 2s; ends with 19.3s idle",
+          "episode_index": 410,
+          "details": {
+            "idle_fraction": 0.5123674911660777,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 19.333333333333332
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 419: ends with 8.8s idle - trim if you want shorter episodes",
+          "episode_index": 419,
+          "details": {
+            "idle_fraction": 0.23131046613896217,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 8.766666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 421: ends with 2.6s idle - trim if you want shorter episodes",
+          "episode_index": 421,
+          "details": {
+            "idle_fraction": 0.06023166023166023,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.6
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 424: 41% of frames idle in runs >= 2s; ends with 15.5s idle",
+          "episode_index": 424,
+          "details": {
+            "idle_fraction": 0.41041482789055606,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 15.5
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 435: ends with 6.7s idle - trim if you want shorter episodes",
+          "episode_index": 435,
+          "details": {
+            "idle_fraction": 0.17828773168578993,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.733333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 437: 37% of frames idle in runs >= 2s; ends with 13.7s idle",
+          "episode_index": 437,
+          "details": {
+            "idle_fraction": 0.36589698046181174,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 13.733333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 444: 39% of frames idle in runs >= 2s; ends with 14.9s idle",
+          "episode_index": 444,
+          "details": {
+            "idle_fraction": 0.3948763250883392,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 14.9
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 448: ends with 8.1s idle - trim if you want shorter episodes",
+          "episode_index": 448,
+          "details": {
+            "idle_fraction": 0.2729705619982159,
+            "idle_runs": 2,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 8.066666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 453: ends with 2.8s idle - trim if you want shorter episodes",
+          "episode_index": 453,
+          "details": {
+            "idle_fraction": 0.0559254327563249,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.8
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 455: 46% of frames idle in runs >= 2s; ends with 17.1s idle",
+          "episode_index": 455,
+          "details": {
+            "idle_fraction": 0.4567350579839429,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.066666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 460: ends with 7.0s idle - trim if you want shorter episodes",
+          "episode_index": 460,
+          "details": {
+            "idle_fraction": 0.18397887323943662,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 6.966666666666667
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 464: 32% of frames idle in runs >= 2s; ends with 11.9s idle",
+          "episode_index": 464,
+          "details": {
+            "idle_fraction": 0.32021466905187834,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 11.933333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 469: ends with 4.6s idle - trim if you want shorter episodes",
+          "episode_index": 469,
+          "details": {
+            "idle_fraction": 0.11516155758077878,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.633333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 471: ends with 2.2s idle - trim if you want shorter episodes",
+          "episode_index": 471,
+          "details": {
+            "idle_fraction": 0.048005908419497784,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.1666666666666665
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 480: ends with 2.1s idle - trim if you want shorter episodes",
+          "episode_index": 480,
+          "details": {
+            "idle_fraction": 0.044712562100780694,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.1
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 485: 49% of frames idle in runs >= 2s; ends with 18.5s idle",
+          "episode_index": 485,
+          "details": {
+            "idle_fraction": 0.485589519650655,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 18.533333333333335
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 487: 32% of frames idle in runs >= 2s; ends with 12.1s idle",
+          "episode_index": 487,
+          "details": {
+            "idle_fraction": 0.32466367713004485,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.066666666666666
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 494: ends with 10.6s idle - trim if you want shorter episodes",
+          "episode_index": 494,
+          "details": {
+            "idle_fraction": 0.2787028921998247,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 10.6
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 496: 42% of frames idle in runs >= 2s; ends with 15.8s idle",
+          "episode_index": 496,
+          "details": {
+            "idle_fraction": 0.42245989304812837,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 15.8
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 503: 50% of frames idle in runs >= 2s; ends with 18.7s idle",
+          "episode_index": 503,
+          "details": {
+            "idle_fraction": 0.5004452359750667,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 18.733333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 505: ends with 7.5s idle - trim if you want shorter episodes",
+          "episode_index": 505,
+          "details": {
+            "idle_fraction": 0.1984196663740123,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 7.533333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 507: ends with 5.0s idle - trim if you want shorter episodes",
+          "episode_index": 507,
+          "details": {
+            "idle_fraction": 0.13268032056990206,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 4.966666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 516: ends with 3.2s idle - trim if you want shorter episodes",
+          "episode_index": 516,
+          "details": {
+            "idle_fraction": 0.07427258805513016,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 3.2333333333333334
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 532: ends with 2.0s idle - trim if you want shorter episodes",
+          "episode_index": 532,
+          "details": {
+            "idle_fraction": 0.0400266844563042,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 537: 33% of frames idle in runs >= 2s; ends with 12.5s idle",
+          "episode_index": 537,
+          "details": {
+            "idle_fraction": 0.3283582089552239,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 12.466666666666667
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 541: ends with 2.0s idle - trim if you want shorter episodes",
+          "episode_index": 541,
+          "details": {
+            "idle_fraction": 0.04244954766875435,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 2.033333333333333
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 550: ends with 10.0s idle - trim if you want shorter episodes",
+          "episode_index": 550,
+          "details": {
+            "idle_fraction": 0.26714158504007124,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 10.0
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 553: 49% of frames idle in runs >= 2s; ends with 19.2s idle",
+          "episode_index": 553,
+          "details": {
+            "idle_fraction": 0.48898305084745763,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 19.233333333333334
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 559: 46% of frames idle in runs >= 2s; ends with 17.1s idle",
+          "episode_index": 559,
+          "details": {
+            "idle_fraction": 0.45729537366548045,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 17.133333333333333
+          }
+        },
+        {
+          "severity": "WARN",
+          "message": "episode 562: 49% of frames idle in runs >= 2s; ends with 19.6s idle",
+          "episode_index": 562,
+          "details": {
+            "idle_fraction": 0.4945332211942809,
+            "idle_runs": 1,
+            "leading_idle_s": 0.0,
+            "trailing_idle_s": 19.6
+          }
+        }
+      ],
+      "charge": 6
     },
     {
       "id": "stuck-actuator",
       "title": "Stuck actuators (joints that never move)",
-      "verdict": "SKIP",
+      "verdict": "WARN",
       "weight": 10,
       "weight_basis": "measured",
-      "summary": "",
-      "skipped": true,
-      "skip_reason": "action column missing",
-      "details": {},
-      "findings": [],
-      "charge": 0
+      "summary": "2/250 episodes with stuck joints",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {
+        "robustness": {
+          "probed": [],
+          "skipped": "not probed"
+        }
+      },
+      "findings": [
+        {
+          "severity": "WARN",
+          "message": "joint 15 (gripper.right_gripper): commanded to move but the measured follower did not in 2/250 episode(s) [143, 147] (e.g. episode 143: commanded 100% of its range, moved 0%) - dead or disabled follower motor, or blocked joint",
+          "episode_index": null,
+          "details": {
+            "joint": 15,
+            "kind": "not_followed",
+            "episodes": [
+              143,
+              147
+            ]
+          }
+        }
+      ],
+      "charge": 10
     },
     {
       "id": "action-saturation",
       "title": "Action saturation (commands clipped at the limits)",
-      "verdict": "SKIP",
+      "verdict": "PASS",
       "weight": 6,
       "weight_basis": "measured",
-      "summary": "",
-      "skipped": true,
-      "skip_reason": "action column missing",
+      "summary": "no continuous action dim pinned at a limit above 5% (14 dims checked)",
+      "skipped": false,
+      "skip_reason": "",
       "details": {},
       "findings": [],
       "charge": 0
@@ -117,12 +2380,12 @@
     {
       "id": "duplicate-and-leakage",
       "title": "Duplicate episodes / train-eval leakage",
-      "verdict": "SKIP",
+      "verdict": "PASS",
       "weight": 2,
       "weight_basis": "measured",
-      "summary": "",
-      "skipped": true,
-      "skip_reason": "action column missing",
+      "summary": "no exact, partial or near duplicates",
+      "skipped": false,
+      "skip_reason": "",
       "details": {},
       "findings": [],
       "charge": 0
@@ -133,7 +2396,7 @@
       "verdict": "INFO",
       "weight": 6,
       "weight_basis": "measured",
-      "summary": "0 episode(s) to review, 5 mild, of 250; worst: [147, 211, 217, 274, 297]",
+      "summary": "0 episode(s) to review, 16 mild, of 250; worst: [430, 532, 16, 77, 84, 147, 199, 211, 217, 274]",
       "skipped": false,
       "skip_reason": "",
       "details": {
@@ -391,258 +2654,510 @@
             "564": 0.9879828326180257
           },
           "p95_jerk": {
-            "0": null,
-            "2": null,
-            "5": null,
-            "7": null,
-            "9": null,
-            "11": null,
-            "14": null,
-            "16": null,
-            "18": null,
-            "20": null,
-            "23": null,
-            "25": null,
-            "27": null,
-            "29": null,
-            "32": null,
-            "34": null,
-            "36": null,
-            "39": null,
-            "41": null,
-            "43": null,
-            "45": null,
-            "48": null,
-            "50": null,
-            "52": null,
-            "54": null,
-            "57": null,
-            "59": null,
-            "61": null,
-            "63": null,
-            "66": null,
-            "68": null,
-            "70": null,
-            "72": null,
-            "75": null,
-            "77": null,
-            "79": null,
-            "82": null,
-            "84": null,
-            "86": null,
-            "88": null,
-            "91": null,
-            "93": null,
-            "95": null,
-            "97": null,
-            "100": null,
-            "102": null,
-            "104": null,
-            "106": null,
-            "109": null,
-            "111": null,
-            "113": null,
-            "116": null,
-            "118": null,
-            "120": null,
-            "122": null,
-            "125": null,
-            "127": null,
-            "129": null,
-            "131": null,
-            "134": null,
-            "136": null,
-            "138": null,
-            "140": null,
-            "143": null,
-            "145": null,
-            "147": null,
-            "149": null,
-            "152": null,
-            "154": null,
-            "156": null,
-            "159": null,
-            "161": null,
-            "163": null,
-            "165": null,
-            "168": null,
-            "170": null,
-            "172": null,
-            "174": null,
-            "177": null,
-            "179": null,
-            "181": null,
-            "183": null,
-            "186": null,
-            "188": null,
-            "190": null,
-            "193": null,
-            "195": null,
-            "197": null,
-            "199": null,
-            "202": null,
-            "204": null,
-            "206": null,
-            "208": null,
-            "211": null,
-            "213": null,
-            "215": null,
-            "217": null,
-            "220": null,
-            "222": null,
-            "224": null,
-            "227": null,
-            "229": null,
-            "231": null,
-            "233": null,
-            "236": null,
-            "238": null,
-            "240": null,
-            "242": null,
-            "245": null,
-            "247": null,
-            "249": null,
-            "251": null,
-            "254": null,
-            "256": null,
-            "258": null,
-            "260": null,
-            "263": null,
-            "265": null,
-            "267": null,
-            "270": null,
-            "272": null,
-            "274": null,
-            "276": null,
-            "279": null,
-            "281": null,
-            "283": null,
-            "285": null,
-            "288": null,
-            "290": null,
-            "292": null,
-            "294": null,
-            "297": null,
-            "299": null,
-            "301": null,
-            "304": null,
-            "306": null,
-            "308": null,
-            "310": null,
-            "313": null,
-            "315": null,
-            "317": null,
-            "319": null,
-            "322": null,
-            "324": null,
-            "326": null,
-            "328": null,
-            "331": null,
-            "333": null,
-            "335": null,
-            "337": null,
-            "340": null,
-            "342": null,
-            "344": null,
-            "347": null,
-            "349": null,
-            "351": null,
-            "353": null,
-            "356": null,
-            "358": null,
-            "360": null,
-            "362": null,
-            "365": null,
-            "367": null,
-            "369": null,
-            "371": null,
-            "374": null,
-            "376": null,
-            "378": null,
-            "381": null,
-            "383": null,
-            "385": null,
-            "387": null,
-            "390": null,
-            "392": null,
-            "394": null,
-            "396": null,
-            "399": null,
-            "401": null,
-            "403": null,
-            "405": null,
-            "408": null,
-            "410": null,
-            "412": null,
-            "415": null,
-            "417": null,
-            "419": null,
-            "421": null,
-            "424": null,
-            "426": null,
-            "428": null,
-            "430": null,
-            "433": null,
-            "435": null,
-            "437": null,
-            "439": null,
-            "442": null,
-            "444": null,
-            "446": null,
-            "448": null,
-            "451": null,
-            "453": null,
-            "455": null,
-            "458": null,
-            "460": null,
-            "462": null,
-            "464": null,
-            "467": null,
-            "469": null,
-            "471": null,
-            "473": null,
-            "476": null,
-            "478": null,
-            "480": null,
-            "482": null,
-            "485": null,
-            "487": null,
-            "489": null,
-            "492": null,
-            "494": null,
-            "496": null,
-            "498": null,
-            "501": null,
-            "503": null,
-            "505": null,
-            "507": null,
-            "510": null,
-            "512": null,
-            "514": null,
-            "516": null,
-            "519": null,
-            "521": null,
-            "523": null,
-            "525": null,
-            "528": null,
-            "530": null,
-            "532": null,
-            "535": null,
-            "537": null,
-            "539": null,
-            "541": null,
-            "544": null,
-            "546": null,
-            "548": null,
-            "550": null,
-            "553": null,
-            "555": null,
-            "557": null,
-            "559": null,
-            "562": null,
-            "564": null
+            "0": 0.029627465096924575,
+            "2": 0.029692155682173607,
+            "5": 0.031110268341813303,
+            "7": 0.025860560279929938,
+            "9": 0.02506800602714098,
+            "11": 0.028300196218286906,
+            "14": 0.025261480598272035,
+            "16": 0.019455019451033225,
+            "18": 0.02530621125896837,
+            "20": 0.017712567085491168,
+            "23": 0.018730911620563277,
+            "25": 0.01914609287766897,
+            "27": 0.02667170478295353,
+            "29": 0.015787428514450298,
+            "32": 0.02199346473504036,
+            "34": 0.015647486686359173,
+            "36": 0.01850860030760499,
+            "39": 0.0255355189390264,
+            "41": 0.024089504671580317,
+            "43": 0.021439659575639577,
+            "45": 0.026191525214004092,
+            "48": 0.026188635905251625,
+            "50": 0.025500493490374844,
+            "52": 0.026764379465464744,
+            "54": 0.027177606869335725,
+            "57": 0.028064276306542124,
+            "59": 0.029129588261584807,
+            "61": 0.029441687955736262,
+            "63": 0.032797613276952554,
+            "66": 0.033116855341024695,
+            "68": 0.027680508871080995,
+            "70": 0.01828044499130759,
+            "72": 0.01865816171408837,
+            "75": 0.031263192272919994,
+            "77": 0.03562543894448103,
+            "79": 0.027309178803150543,
+            "82": 0.02932355824159107,
+            "84": 0.022867193465361063,
+            "86": 0.026705123260214632,
+            "88": 0.02877629548874966,
+            "91": 0.022132559969933727,
+            "93": 0.018122291775782465,
+            "95": 0.01830850534224469,
+            "97": 0.018741653138582712,
+            "100": 0.017419670725591314,
+            "102": 0.026453097117841266,
+            "104": 0.017751102479726368,
+            "106": 0.01640366735342875,
+            "109": 0.018460153670101773,
+            "111": 0.03217639274325644,
+            "113": 0.01768806420358346,
+            "116": 0.017791300349446412,
+            "118": 0.024139318275059402,
+            "120": 0.022819205345547888,
+            "122": 0.025753409428614323,
+            "125": 0.023238713024120304,
+            "127": 0.018062805622722174,
+            "129": 0.022474969838551476,
+            "131": 0.018032776435405937,
+            "134": 0.023533408879758688,
+            "136": 0.018095984817180947,
+            "138": 0.023938191147711736,
+            "140": 0.018340069314252798,
+            "143": 0.018930867142069475,
+            "145": 0.028802026261600853,
+            "147": 0.013311660041351972,
+            "149": 0.015697306707983243,
+            "152": 0.022757584089634974,
+            "154": 0.026276669787125867,
+            "156": 0.02842117660532981,
+            "159": 0.01886773014354351,
+            "161": 0.016430002162771833,
+            "163": 0.026135465697195385,
+            "165": 0.01666475112313779,
+            "168": 0.02311800146844369,
+            "170": 0.016395071954698654,
+            "172": 0.02228662136090244,
+            "174": 0.02925198788622099,
+            "177": 0.01761854559460643,
+            "179": 0.019521432178021533,
+            "181": 0.016661287786336465,
+            "183": 0.028471178405026745,
+            "186": 0.02372777519568169,
+            "188": 0.028682216072645865,
+            "190": 0.01564766531335528,
+            "193": 0.017993428918813417,
+            "195": 0.016960782732252686,
+            "197": 0.029381828367348116,
+            "199": 0.016584109361288586,
+            "202": 0.020197571448871895,
+            "204": 0.015685219609927144,
+            "206": 0.016881307814992436,
+            "208": 0.016420022714202596,
+            "211": 0.02064836669987474,
+            "213": 0.02052524852610968,
+            "215": 0.01743400935638941,
+            "217": 0.01883652377290273,
+            "220": 0.01790066401490947,
+            "222": 0.019182922052312167,
+            "224": 0.014817065667644343,
+            "227": 0.018791449122646024,
+            "229": 0.013089630804809812,
+            "231": 0.017192867844436376,
+            "233": 0.02187475991392676,
+            "236": 0.019119711226649565,
+            "238": 0.017933857778780038,
+            "240": 0.01665054004016917,
+            "242": 0.017400424247193458,
+            "245": 0.01645781207736216,
+            "247": 0.0191731081040182,
+            "249": 0.019565504559105665,
+            "251": 0.014681684488632142,
+            "254": 0.01710135108307487,
+            "256": 0.01644424402958285,
+            "258": 0.014234597881285576,
+            "260": 0.01626434414216685,
+            "263": 0.017057812832698988,
+            "265": 0.018317197377534487,
+            "267": 0.018150314948922164,
+            "270": 0.016201625850737474,
+            "272": 0.018806567231689754,
+            "274": 0.01872634990295359,
+            "276": 0.02511867182254461,
+            "279": 0.019500663402162985,
+            "281": 0.020304408039086858,
+            "283": 0.022210282420663086,
+            "285": 0.022455569068039992,
+            "288": 0.023459143021008766,
+            "290": 0.018232942570597384,
+            "292": 0.02310559961599947,
+            "294": 0.018972665897053445,
+            "297": 0.02009046886583898,
+            "299": 0.02119482169050943,
+            "301": 0.022115427204148316,
+            "304": 0.02397130798934425,
+            "306": 0.03038722005391163,
+            "308": 0.02948483328811802,
+            "310": 0.016776857156670422,
+            "313": 0.020171018800345754,
+            "315": 0.025981939591769705,
+            "317": 0.02139319130184498,
+            "319": 0.024574046594627905,
+            "322": 0.024850738927911942,
+            "324": 0.020817130770402557,
+            "326": 0.01996092714832606,
+            "328": 0.01771484881086432,
+            "331": 0.021484032457893015,
+            "333": 0.029676422783717148,
+            "335": 0.023783069994395733,
+            "337": 0.022540342550201955,
+            "340": 0.021118273818260244,
+            "342": 0.027105169741247402,
+            "344": 0.01773824188890714,
+            "347": 0.01683943592354803,
+            "349": 0.018864284595614827,
+            "351": 0.018915334883925827,
+            "353": 0.021081397787704716,
+            "356": 0.02288520141935057,
+            "358": 0.028263757997649065,
+            "360": 0.02161047231378481,
+            "362": 0.02049540664733194,
+            "365": 0.015385066350385883,
+            "367": 0.019373726744084007,
+            "369": 0.02030826950803943,
+            "371": 0.018621337833056324,
+            "374": 0.017829767059620426,
+            "376": 0.020859142378428074,
+            "378": 0.026590072971757393,
+            "381": 0.02731036380529582,
+            "383": 0.03268161684611215,
+            "385": 0.020207483974762387,
+            "387": 0.021085951468056946,
+            "390": 0.018088126342654474,
+            "392": 0.019652664998032414,
+            "394": 0.019940322511596664,
+            "396": 0.018100111319911353,
+            "399": 0.021039328236338358,
+            "401": 0.01823036565441428,
+            "403": 0.020111033293464066,
+            "405": 0.02375681781450823,
+            "408": 0.023995431698343353,
+            "410": 0.02227271812177686,
+            "412": 0.024080893881760046,
+            "415": 0.023978342269138794,
+            "417": 0.023612459055706064,
+            "419": 0.019786754030330908,
+            "421": 0.017179733925205182,
+            "424": 0.02482326335112478,
+            "426": 0.024440344146520618,
+            "428": 0.025901858768211116,
+            "430": 0.08563247673364296,
+            "433": 0.02585669315945276,
+            "435": 0.020378633164330737,
+            "437": 0.024274615516592903,
+            "439": 0.01997213530978142,
+            "442": 0.018299446122853447,
+            "444": 0.02007074196161254,
+            "446": 0.017796267268264332,
+            "448": 0.02233354800020014,
+            "451": 0.027435084312050412,
+            "453": 0.015673734707497323,
+            "455": 0.022451443133053056,
+            "458": 0.01916487663843605,
+            "460": 0.022041683499949293,
+            "462": 0.015092430474586136,
+            "464": 0.021513275585257834,
+            "467": 0.015418345608356608,
+            "469": 0.05485107929428634,
+            "471": 0.022262286898665797,
+            "473": 0.02493624002819015,
+            "476": 0.015274536504873945,
+            "478": 0.019914412842786628,
+            "480": 0.01486970569722968,
+            "482": 0.021289295209353444,
+            "485": 0.020454010241965862,
+            "487": 0.023264365405488357,
+            "489": 0.012426259146196831,
+            "492": 0.022563073175178767,
+            "494": 0.021595401473090737,
+            "496": 0.020636898537583014,
+            "498": 0.019980491352296056,
+            "501": 0.027910939577161085,
+            "503": 0.020458773540261387,
+            "505": 0.024811005317346358,
+            "507": 0.024896182563444648,
+            "510": 0.017480790390472515,
+            "512": 0.02634348614204773,
+            "514": 0.02285314740657176,
+            "516": 0.01627069993026707,
+            "519": 0.013684386213081356,
+            "521": 0.027352862553986217,
+            "523": 0.016263015690813627,
+            "525": 0.023902251304278217,
+            "528": 0.022380553017271553,
+            "530": 0.018663769288286045,
+            "532": 0.06281053982009242,
+            "535": 0.05570365226190912,
+            "537": 0.02194653157802521,
+            "539": 0.02536593045461352,
+            "541": 0.019781813501701852,
+            "544": 0.020286307852954755,
+            "546": 0.0464155988251661,
+            "548": 0.022714376069921237,
+            "550": 0.023773391523559204,
+            "553": 0.019497829944416564,
+            "555": 0.02190197608574166,
+            "557": 0.02254783658705485,
+            "559": 0.02018485945626686,
+            "562": 0.017948035105366245,
+            "564": 0.024743751381913863
           },
           "peak_velocity": {
+            "0": 0.12638974737419714,
+            "2": 0.12362773447673449,
+            "5": 0.11725995139276944,
+            "7": 0.06871758854324667,
+            "9": 0.08704583046885785,
+            "11": 0.09255362607196045,
+            "14": 0.17621685195759,
+            "16": 0.2785307287430125,
+            "18": 0.0718325571425307,
+            "20": 0.10768350290398049,
+            "23": 0.053865890820106246,
+            "25": 0.11075360385177306,
+            "27": 0.08951750144607712,
+            "29": 0.1539112523966334,
+            "32": 0.1301464194926366,
+            "34": 0.06022618147442103,
+            "36": 0.13089456289601406,
+            "39": 0.09659215065545167,
+            "41": 0.09968715982842866,
+            "43": 0.07616771963759508,
+            "45": 0.1094850384799254,
+            "48": 0.11606252197463031,
+            "50": 0.09805181435215796,
+            "52": 0.1330204376434205,
+            "54": 0.07992936226446509,
+            "57": 0.12709089517872973,
+            "59": 0.09717343146423464,
+            "61": 0.09204586939893158,
+            "63": 0.09847268574408441,
+            "66": 0.12973967577363063,
+            "68": 0.12410520664911309,
+            "70": 0.06821514928468139,
+            "72": 0.10305728638478723,
+            "75": 0.11589484208996427,
+            "77": 0.1195470951592917,
+            "79": 0.09288469950239188,
+            "82": 0.08968220006847513,
+            "84": 0.1958134060950783,
+            "86": 0.13243142589465137,
+            "88": 0.11127816216778334,
+            "91": 0.15048954439245563,
+            "93": 0.07194743609051515,
+            "95": 0.09179815885664643,
+            "97": 0.06347821216197556,
+            "100": 0.06449875076337333,
+            "102": 0.10477762397047004,
+            "104": 0.09642174607950063,
+            "106": 0.04936183200128102,
+            "109": 0.10179543225561184,
+            "111": 0.1043098621316075,
+            "113": 0.044248106989829394,
+            "116": 0.10383899423748752,
+            "118": 0.11374175495750938,
+            "120": 0.07327374314434959,
+            "122": 0.11804640412720907,
+            "125": 0.07463819245875343,
+            "127": 0.06263211172542123,
+            "129": 0.12008653347786258,
+            "131": 0.08069149519276235,
+            "134": 0.09151028431623434,
+            "136": 0.05722349835582722,
+            "138": 0.08030624547841035,
+            "140": 0.05164433745819559,
+            "143": 0.12168861618894851,
+            "145": 0.11313803527537802,
+            "147": 0.09641359025967405,
+            "149": 0.054060075532870844,
+            "152": 0.06408799878684683,
+            "154": 0.07896905846250278,
+            "156": 0.13184884087363483,
+            "159": 0.08307905109414536,
+            "161": 0.05724370368959989,
+            "163": 0.11642363136498168,
+            "165": 0.05635795606717684,
+            "168": 0.1353950212620357,
+            "170": 0.050079215820447553,
+            "172": 0.07872911402803384,
+            "174": 0.126822781910595,
+            "177": 0.0607465777804598,
+            "179": 0.11229264591150012,
+            "181": 0.069880248575618,
+            "183": 0.1525920921433754,
+            "186": 0.058005047397777565,
+            "188": 0.1176502216769683,
+            "190": 0.09187027601567616,
+            "193": 0.049988928525984765,
+            "195": 0.07934322938620247,
+            "197": 0.13475406324126243,
+            "199": 0.22016143848170772,
+            "202": 0.06473051081837929,
+            "204": 0.0540170268369104,
+            "206": 0.08825881160158576,
+            "208": 0.07917461653943055,
+            "211": 0.062485532729388775,
+            "213": 0.059911295252162336,
+            "215": 0.06392106390073009,
+            "217": 0.07092124279499867,
+            "220": 0.11877938083430913,
+            "222": 0.12610117974353754,
+            "224": 0.08455355975710714,
+            "227": 0.1053158840463084,
+            "229": 0.0402597799681181,
+            "231": 0.09892272241683411,
+            "233": 0.0723587886218234,
+            "236": 0.11505710027090295,
+            "238": 0.07264727840454459,
+            "240": 0.05809339486597631,
+            "242": 0.0982961923953596,
+            "245": 0.1340305733952252,
+            "247": 0.08606975681093183,
+            "249": 0.06365704484058962,
+            "251": 0.0686864057705342,
+            "254": 0.06311518547744722,
+            "256": 0.06661487407229247,
+            "258": 0.061573558517971,
+            "260": 0.16077248162694532,
+            "263": 0.044057738354932534,
+            "265": 0.06813611321489396,
+            "267": 0.06542204017233813,
+            "270": 0.06544646378853695,
+            "272": 0.06342109782723979,
+            "274": 0.06525929888103317,
+            "276": 0.07513448497123247,
+            "279": 0.08341529579308764,
+            "281": 0.07656926071952823,
+            "283": 0.06582748003698413,
+            "285": 0.06546486662422303,
+            "288": 0.06701124347257621,
+            "290": 0.06227428400283287,
+            "292": 0.07824530594014976,
+            "294": 0.06373566194435723,
+            "297": 0.0899831294977824,
+            "299": 0.07988502223276159,
+            "301": 0.0668022387836641,
+            "304": 0.13990691363772037,
+            "306": 0.09313356296828343,
+            "308": 0.08409741322626775,
+            "310": 0.07242541534081612,
+            "313": 0.06779152957078308,
+            "315": 0.07996055434086549,
+            "317": 0.11172451158999572,
+            "319": 0.07715023794162533,
+            "322": 0.09381178153480876,
+            "324": 0.055202737313416975,
+            "326": 0.15377531842348255,
+            "328": 0.06112352794370779,
+            "331": 0.06683139968872125,
+            "333": 0.09384484993002548,
+            "335": 0.18818131319558343,
+            "337": 0.1271960792611562,
+            "340": 0.11886564112299672,
+            "342": 0.0905505319463452,
+            "344": 0.05729853837429646,
+            "347": 0.06251115662496845,
+            "349": 0.07593053975358889,
+            "351": 0.05442842958164751,
+            "353": 0.06555688408991804,
+            "356": 0.06976904791875013,
+            "358": 0.0950477075533236,
+            "360": 0.10234530110687148,
+            "362": 0.060299434086527916,
+            "365": 0.06384859181960559,
+            "367": 0.08218586933571442,
+            "369": 0.06103013945547288,
+            "371": 0.07531461736743016,
+            "374": 0.05800273929692079,
+            "376": 0.06784254531073211,
+            "378": 0.08458677166801247,
+            "381": 0.09127378871520801,
+            "383": 0.09023880900220639,
+            "385": 0.06124864370315629,
+            "387": 0.057845606258310145,
+            "390": 0.06920202211315982,
+            "392": 0.0627969898423066,
+            "394": 0.05623339182259765,
+            "396": 0.07572433081620408,
+            "399": 0.10743527677111189,
+            "401": 0.0779996358626031,
+            "403": 0.09132600888287377,
+            "405": 0.13212625803902928,
+            "408": 0.09633728120853755,
+            "410": 0.10621771907135567,
+            "412": 0.09755198532249186,
+            "415": 0.08969811383493831,
+            "417": 0.09293675843784778,
+            "419": 0.09449761615294294,
+            "421": 0.1555999602890279,
+            "424": 0.10765655924968501,
+            "426": 0.1389843668331837,
+            "428": 0.09898726388643686,
+            "430": 0.20044118431948,
+            "433": 0.09649637902610786,
+            "435": 0.06009976445131183,
+            "437": 0.07966379220094373,
+            "439": 0.05938232062422565,
+            "442": 0.07578413216453199,
+            "444": 0.09042162274513185,
+            "446": 0.06268204462313096,
+            "448": 0.07656883675177416,
+            "451": 0.09880768306393257,
+            "453": 0.132482142865905,
+            "455": 0.09407443172217926,
+            "458": 0.08704296033392893,
+            "460": 0.1134082364412831,
+            "462": 0.14064936877437528,
+            "464": 0.08682910134605383,
+            "467": 0.1779007932826023,
+            "469": 0.17772048596085963,
+            "471": 0.08117170652437393,
+            "473": 0.07763399897145695,
+            "476": 0.15787105360890766,
+            "478": 0.051565510104699126,
+            "480": 0.16476838386662127,
+            "482": 0.1014086399915167,
+            "485": 0.07405690247769965,
+            "487": 0.10952702352231297,
+            "489": 0.1357542758725878,
+            "492": 0.07068793266599305,
+            "494": 0.11543215350936407,
+            "496": 0.10902600542072166,
+            "498": 0.0666057396351323,
+            "501": 0.11195146819779135,
+            "503": 0.07882393868140802,
+            "505": 0.12342514494105215,
+            "507": 0.11663538238029958,
+            "510": 0.05369293574577376,
+            "512": 0.0962583501553546,
+            "514": 0.08330454406321945,
+            "516": 0.11554417693986635,
+            "519": 0.13584014518354917,
+            "521": 0.14910184070988117,
+            "523": 0.21087257239690899,
+            "525": 0.08350071321692265,
+            "528": 0.14097917732235835,
+            "530": 0.05847061045169795,
+            "532": 0.2127631865946325,
+            "535": 0.17650992922034264,
+            "537": 0.12567005569557124,
+            "539": 0.08295947170938249,
+            "541": 0.16066056924491426,
+            "544": 0.08922432184658732,
+            "546": 0.15305685087492296,
+            "548": 0.07508992213592273,
+            "550": 0.10765037174899125,
+            "553": 0.08603869332794271,
+            "555": 0.0784023232513466,
+            "557": 0.09354611852553214,
+            "559": 0.0762097081829868,
+            "562": 0.07640125616616901,
+            "564": 0.09054951885479032
+          },
+          "velocity_spike": {
             "0": null,
             "2": null,
             "5": null,
@@ -894,515 +3409,526 @@
             "562": null,
             "564": null
           },
-          "velocity_spike": {},
           "static_fraction": {
-            "0": null,
-            "2": null,
-            "5": null,
-            "7": null,
-            "9": null,
-            "11": null,
-            "14": null,
-            "16": null,
-            "18": null,
-            "20": null,
-            "23": null,
-            "25": null,
-            "27": null,
-            "29": null,
-            "32": null,
-            "34": null,
-            "36": null,
-            "39": null,
-            "41": null,
-            "43": null,
-            "45": null,
-            "48": null,
-            "50": null,
-            "52": null,
-            "54": null,
-            "57": null,
-            "59": null,
-            "61": null,
-            "63": null,
-            "66": null,
-            "68": null,
-            "70": null,
-            "72": null,
-            "75": null,
-            "77": null,
-            "79": null,
-            "82": null,
-            "84": null,
-            "86": null,
-            "88": null,
-            "91": null,
-            "93": null,
-            "95": null,
-            "97": null,
-            "100": null,
-            "102": null,
-            "104": null,
-            "106": null,
-            "109": null,
-            "111": null,
-            "113": null,
-            "116": null,
-            "118": null,
-            "120": null,
-            "122": null,
-            "125": null,
-            "127": null,
-            "129": null,
-            "131": null,
-            "134": null,
-            "136": null,
-            "138": null,
-            "140": null,
-            "143": null,
-            "145": null,
-            "147": null,
-            "149": null,
-            "152": null,
-            "154": null,
-            "156": null,
-            "159": null,
-            "161": null,
-            "163": null,
-            "165": null,
-            "168": null,
-            "170": null,
-            "172": null,
-            "174": null,
-            "177": null,
-            "179": null,
-            "181": null,
-            "183": null,
-            "186": null,
-            "188": null,
-            "190": null,
-            "193": null,
-            "195": null,
-            "197": null,
-            "199": null,
-            "202": null,
-            "204": null,
-            "206": null,
-            "208": null,
-            "211": null,
-            "213": null,
-            "215": null,
-            "217": null,
-            "220": null,
-            "222": null,
-            "224": null,
-            "227": null,
-            "229": null,
-            "231": null,
-            "233": null,
-            "236": null,
-            "238": null,
-            "240": null,
-            "242": null,
-            "245": null,
-            "247": null,
-            "249": null,
-            "251": null,
-            "254": null,
-            "256": null,
-            "258": null,
-            "260": null,
-            "263": null,
-            "265": null,
-            "267": null,
-            "270": null,
-            "272": null,
-            "274": null,
-            "276": null,
-            "279": null,
-            "281": null,
-            "283": null,
-            "285": null,
-            "288": null,
-            "290": null,
-            "292": null,
-            "294": null,
-            "297": null,
-            "299": null,
-            "301": null,
-            "304": null,
-            "306": null,
-            "308": null,
-            "310": null,
-            "313": null,
-            "315": null,
-            "317": null,
-            "319": null,
-            "322": null,
-            "324": null,
-            "326": null,
-            "328": null,
-            "331": null,
-            "333": null,
-            "335": null,
-            "337": null,
-            "340": null,
-            "342": null,
-            "344": null,
-            "347": null,
-            "349": null,
-            "351": null,
-            "353": null,
-            "356": null,
-            "358": null,
-            "360": null,
-            "362": null,
-            "365": null,
-            "367": null,
-            "369": null,
-            "371": null,
-            "374": null,
-            "376": null,
-            "378": null,
-            "381": null,
-            "383": null,
-            "385": null,
-            "387": null,
-            "390": null,
-            "392": null,
-            "394": null,
-            "396": null,
-            "399": null,
-            "401": null,
-            "403": null,
-            "405": null,
-            "408": null,
-            "410": null,
-            "412": null,
-            "415": null,
-            "417": null,
-            "419": null,
-            "421": null,
-            "424": null,
-            "426": null,
-            "428": null,
-            "430": null,
-            "433": null,
-            "435": null,
-            "437": null,
-            "439": null,
-            "442": null,
-            "444": null,
-            "446": null,
-            "448": null,
-            "451": null,
-            "453": null,
-            "455": null,
-            "458": null,
-            "460": null,
-            "462": null,
-            "464": null,
-            "467": null,
-            "469": null,
-            "471": null,
-            "473": null,
-            "476": null,
-            "478": null,
-            "480": null,
-            "482": null,
-            "485": null,
-            "487": null,
-            "489": null,
-            "492": null,
-            "494": null,
-            "496": null,
-            "498": null,
-            "501": null,
-            "503": null,
-            "505": null,
-            "507": null,
-            "510": null,
-            "512": null,
-            "514": null,
-            "516": null,
-            "519": null,
-            "521": null,
-            "523": null,
-            "525": null,
-            "528": null,
-            "530": null,
-            "532": null,
-            "535": null,
-            "537": null,
-            "539": null,
-            "541": null,
-            "544": null,
-            "546": null,
-            "548": null,
-            "550": null,
-            "553": null,
-            "555": null,
-            "557": null,
-            "559": null,
-            "562": null,
-            "564": null
+            "0": 0.5666666666666667,
+            "2": 0.5986038394415357,
+            "5": 0.5704162976085031,
+            "7": 0.5657894736842105,
+            "9": 0.5352233676975945,
+            "11": 0.4866785079928952,
+            "14": 0.56,
+            "16": 0.7005119453924915,
+            "18": 0.5417406749555951,
+            "20": 0.7506459948320413,
+            "23": 0.3987676056338028,
+            "25": 0.6418289585097375,
+            "27": 0.49380530973451325,
+            "29": 0.7328519855595668,
+            "32": 0.6399647887323944,
+            "34": 0.4316987740805604,
+            "36": 0.44547398431931573,
+            "39": 0.4782608695652174,
+            "41": 0.5521201413427562,
+            "43": 0.5110913930789707,
+            "45": 0.5084294587400178,
+            "48": 0.5332741792369121,
+            "50": 0.5193661971830986,
+            "52": 0.5080071174377224,
+            "54": 0.5400355871886121,
+            "57": 0.5576241134751773,
+            "59": 0.5548780487804879,
+            "61": 0.5401069518716578,
+            "63": 0.5561450044208665,
+            "66": 0.5699020480854853,
+            "68": 0.5554569653948536,
+            "70": 0.4599358974358974,
+            "72": 0.43595863166268894,
+            "75": 0.6008849557522123,
+            "77": 0.5799828913601369,
+            "79": 0.5389948006932409,
+            "82": 0.5458553791887125,
+            "84": 0.7147988505747126,
+            "86": 0.6187658495350803,
+            "88": 0.49430324276950044,
+            "91": 0.6349960411718132,
+            "93": 0.5080385852090032,
+            "95": 0.4456681350954479,
+            "97": 0.4041666666666667,
+            "100": 0.47104851330203446,
+            "102": 0.568904593639576,
+            "104": 0.5905511811023622,
+            "106": 0.506514657980456,
+            "109": 0.5114795918367347,
+            "111": 0.46924428822495606,
+            "113": 0.46448863636363635,
+            "116": 0.4289318755256518,
+            "118": 0.46915725456125107,
+            "120": 0.574468085106383,
+            "122": 0.5522904062229905,
+            "125": 0.5931914893617021,
+            "127": 0.582109479305741,
+            "129": 0.5419240953221536,
+            "131": 0.5500349895031491,
+            "134": 0.6280276816608996,
+            "136": 0.5105540897097626,
+            "138": 0.5834782608695652,
+            "140": 0.5468644639244774,
+            "143": 0.6284615384615385,
+            "145": 0.531332744924978,
+            "147": 0.759903381642512,
+            "149": 0.5792724776938916,
+            "152": 0.6120996441281139,
+            "154": 0.6047058823529412,
+            "156": 0.5557522123893806,
+            "159": 0.5688888888888889,
+            "161": 0.5847066578773896,
+            "163": 0.5606060606060606,
+            "165": 0.5255255255255256,
+            "168": 0.5551632833186231,
+            "170": 0.5915208613728129,
+            "172": 0.48144876325088337,
+            "174": 0.4683882457702582,
+            "177": 0.585499316005472,
+            "179": 0.668543845534996,
+            "181": 0.4961106309420916,
+            "183": 0.5728241563055062,
+            "186": 0.4822380106571936,
+            "188": 0.5115248226950354,
+            "190": 0.5230642504118617,
+            "193": 0.5223367697594502,
+            "195": 0.5536445536445537,
+            "197": 0.5644876325088339,
+            "199": 0.6472491909385113,
+            "202": 0.36779560308972076,
+            "204": 0.3972201901975128,
+            "206": 0.5933219178082192,
+            "208": 0.48378615249780893,
+            "211": 0.3281012658227848,
+            "213": 0.2907673860911271,
+            "215": 0.43517329910141206,
+            "217": 0.4580973952434881,
+            "220": 0.5885509838998211,
+            "222": 0.5076784101174345,
+            "224": 0.6060070671378092,
+            "227": 0.5955357142857143,
+            "229": 0.46882043576258453,
+            "231": 0.5567470956210903,
+            "233": 0.3451589061345159,
+            "236": 0.4033816425120773,
+            "238": 0.40757381258023107,
+            "240": 0.40609137055837563,
+            "242": 0.5286225402504472,
+            "245": 0.5447227191413238,
+            "247": 0.39794520547945206,
+            "249": 0.46646341463414637,
+            "251": 0.48,
+            "254": 0.40695652173913044,
+            "256": 0.45843828715365237,
+            "258": 0.4226579520697168,
+            "260": 0.41291585127201563,
+            "263": 0.41267262388302195,
+            "265": 0.4150827713059473,
+            "267": 0.44572468162522744,
+            "270": 0.3987138263665595,
+            "272": 0.39219330855018586,
+            "274": 0.44486899563318777,
+            "276": 0.3645894001164822,
+            "279": 0.5480682839173405,
+            "281": 0.4478856462179869,
+            "283": 0.33905579399141633,
+            "285": 0.42857142857142855,
+            "288": 0.39318665720369056,
+            "290": 0.47360912981455067,
+            "292": 0.462821403752606,
+            "294": 0.45863309352517984,
+            "297": 0.3702479338842975,
+            "299": 0.588495575221239,
+            "301": 0.5656071719641402,
+            "304": 0.7158034528552457,
+            "306": 0.3674911660777385,
+            "308": 0.3193046660567246,
+            "310": 0.6507352941176471,
+            "313": 0.4905335628227194,
+            "315": 0.4012079378774806,
+            "317": 0.6059806508355321,
+            "319": 0.39335664335664333,
+            "322": 0.3350471293916024,
+            "324": 0.49566587864460204,
+            "326": 0.6752411575562701,
+            "328": 0.5066195939982348,
+            "331": 0.493859649122807,
+            "333": 0.3982222222222222,
+            "335": 0.6385542168674698,
+            "337": 0.6134598792062123,
+            "340": 0.6800670016750419,
+            "342": 0.449468085106383,
+            "344": 0.5303159692570453,
+            "347": 0.5021872265966754,
+            "349": 0.4527802294792586,
+            "351": 0.4690721649484536,
+            "353": 0.5070175438596491,
+            "356": 0.4965156794425087,
+            "358": 0.37389770723104054,
+            "360": 0.3433583959899749,
+            "362": 0.5133451957295374,
+            "365": 0.4452296819787986,
+            "367": 0.5397923875432526,
+            "369": 0.5489038785834739,
+            "371": 0.46875,
+            "374": 0.4751892346509672,
+            "376": 0.5295629820051414,
+            "378": 0.4916151809355693,
+            "381": 0.4929078014184397,
+            "383": 0.5088967971530249,
+            "385": 0.48375768217734855,
+            "387": 0.5327510917030568,
+            "390": 0.5338345864661654,
+            "392": 0.48873483535528595,
+            "394": 0.5130801687763713,
+            "396": 0.4451219512195122,
+            "399": 0.6539485359361136,
+            "401": 0.6579892280071813,
+            "403": 0.6618705035971223,
+            "405": 0.3763779527559055,
+            "408": 0.4036697247706422,
+            "410": 0.6861184792219275,
+            "412": 0.36846213895394225,
+            "415": 0.43210930828351835,
+            "417": 0.3989681857265692,
+            "419": 0.585387323943662,
+            "421": 0.3732612055641422,
+            "424": 0.5591872791519434,
+            "426": 0.37003058103975534,
+            "428": 0.37556904400606983,
+            "430": 0.3466666666666667,
+            "433": 0.3949579831932773,
+            "435": 0.4363957597173145,
+            "437": 0.49777777777777776,
+            "439": 0.3016006739679865,
+            "442": 0.42564559216384684,
+            "444": 0.6038903625110522,
+            "446": 0.3465859982713915,
+            "448": 0.4973214285714286,
+            "451": 0.26964285714285713,
+            "453": 0.41905396402398404,
+            "455": 0.6205357142857143,
+            "458": 0.33511111111111114,
+            "460": 0.5215859030837005,
+            "462": 0.3878908848968729,
+            "464": 0.6239928379588182,
+            "467": 0.3640588690937258,
+            "469": 0.373134328358209,
+            "471": 0.35624538063562455,
+            "473": 0.3382113821138211,
+            "476": 0.36589271417133706,
+            "478": 0.32825112107623317,
+            "480": 0.4446022727272727,
+            "482": 0.409823484267076,
+            "485": 0.6844405594405595,
+            "487": 0.5062836624775583,
+            "489": 0.42511346444780634,
+            "492": 0.2877569258266309,
+            "494": 0.5105263157894737,
+            "496": 0.631578947368421,
+            "498": 0.2734107997265892,
+            "501": 0.3025962399283796,
+            "503": 0.6310160427807486,
+            "505": 0.4156414762741652,
+            "507": 0.4393939393939394,
+            "510": 0.38968481375358166,
+            "512": 0.42196078431372547,
+            "514": 0.4190938511326861,
+            "516": 0.4076628352490421,
+            "519": 0.4250386398763524,
+            "521": 0.32238547968885045,
+            "523": 0.3775280898876405,
+            "525": 0.3794788273615635,
+            "528": 0.4212736179146256,
+            "530": 0.375968992248062,
+            "532": 0.45861148197596796,
+            "535": 0.3599683544303797,
+            "537": 0.5413005272407733,
+            "539": 0.33065236818588023,
+            "541": 0.33913649025069637,
+            "544": 0.3249390739236393,
+            "546": 0.439918533604888,
+            "548": 0.29614438063986875,
+            "550": 0.5106951871657754,
+            "553": 0.6581849024597116,
+            "555": 0.48637489677952106,
+            "557": 0.41733690795352996,
+            "559": 0.6420302760463046,
+            "562": 0.6691919191919192,
+            "564": 0.35130434782608694
           },
           "end_pose_deviation": {
-            "0": null,
-            "2": null,
-            "5": null,
-            "7": null,
-            "9": null,
-            "11": null,
-            "14": null,
-            "16": null,
-            "18": null,
-            "20": null,
-            "23": null,
-            "25": null,
-            "27": null,
-            "29": null,
-            "32": null,
-            "34": null,
-            "36": null,
-            "39": null,
-            "41": null,
-            "43": null,
-            "45": null,
-            "48": null,
-            "50": null,
-            "52": null,
-            "54": null,
-            "57": null,
-            "59": null,
-            "61": null,
-            "63": null,
-            "66": null,
-            "68": null,
-            "70": null,
-            "72": null,
-            "75": null,
-            "77": null,
-            "79": null,
-            "82": null,
-            "84": null,
-            "86": null,
-            "88": null,
-            "91": null,
-            "93": null,
-            "95": null,
-            "97": null,
-            "100": null,
-            "102": null,
-            "104": null,
-            "106": null,
-            "109": null,
-            "111": null,
-            "113": null,
-            "116": null,
-            "118": null,
-            "120": null,
-            "122": null,
-            "125": null,
-            "127": null,
-            "129": null,
-            "131": null,
-            "134": null,
-            "136": null,
-            "138": null,
-            "140": null,
-            "143": null,
-            "145": null,
-            "147": null,
-            "149": null,
-            "152": null,
-            "154": null,
-            "156": null,
-            "159": null,
-            "161": null,
-            "163": null,
-            "165": null,
-            "168": null,
-            "170": null,
-            "172": null,
-            "174": null,
-            "177": null,
-            "179": null,
-            "181": null,
-            "183": null,
-            "186": null,
-            "188": null,
-            "190": null,
-            "193": null,
-            "195": null,
-            "197": null,
-            "199": null,
-            "202": null,
-            "204": null,
-            "206": null,
-            "208": null,
-            "211": null,
-            "213": null,
-            "215": null,
-            "217": null,
-            "220": null,
-            "222": null,
-            "224": null,
-            "227": null,
-            "229": null,
-            "231": null,
-            "233": null,
-            "236": null,
-            "238": null,
-            "240": null,
-            "242": null,
-            "245": null,
-            "247": null,
-            "249": null,
-            "251": null,
-            "254": null,
-            "256": null,
-            "258": null,
-            "260": null,
-            "263": null,
-            "265": null,
-            "267": null,
-            "270": null,
-            "272": null,
-            "274": null,
-            "276": null,
-            "279": null,
-            "281": null,
-            "283": null,
-            "285": null,
-            "288": null,
-            "290": null,
-            "292": null,
-            "294": null,
-            "297": null,
-            "299": null,
-            "301": null,
-            "304": null,
-            "306": null,
-            "308": null,
-            "310": null,
-            "313": null,
-            "315": null,
-            "317": null,
-            "319": null,
-            "322": null,
-            "324": null,
-            "326": null,
-            "328": null,
-            "331": null,
-            "333": null,
-            "335": null,
-            "337": null,
-            "340": null,
-            "342": null,
-            "344": null,
-            "347": null,
-            "349": null,
-            "351": null,
-            "353": null,
-            "356": null,
-            "358": null,
-            "360": null,
-            "362": null,
-            "365": null,
-            "367": null,
-            "369": null,
-            "371": null,
-            "374": null,
-            "376": null,
-            "378": null,
-            "381": null,
-            "383": null,
-            "385": null,
-            "387": null,
-            "390": null,
-            "392": null,
-            "394": null,
-            "396": null,
-            "399": null,
-            "401": null,
-            "403": null,
-            "405": null,
-            "408": null,
-            "410": null,
-            "412": null,
-            "415": null,
-            "417": null,
-            "419": null,
-            "421": null,
-            "424": null,
-            "426": null,
-            "428": null,
-            "430": null,
-            "433": null,
-            "435": null,
-            "437": null,
-            "439": null,
-            "442": null,
-            "444": null,
-            "446": null,
-            "448": null,
-            "451": null,
-            "453": null,
-            "455": null,
-            "458": null,
-            "460": null,
-            "462": null,
-            "464": null,
-            "467": null,
-            "469": null,
-            "471": null,
-            "473": null,
-            "476": null,
-            "478": null,
-            "480": null,
-            "482": null,
-            "485": null,
-            "487": null,
-            "489": null,
-            "492": null,
-            "494": null,
-            "496": null,
-            "498": null,
-            "501": null,
-            "503": null,
-            "505": null,
-            "507": null,
-            "510": null,
-            "512": null,
-            "514": null,
-            "516": null,
-            "519": null,
-            "521": null,
-            "523": null,
-            "525": null,
-            "528": null,
-            "530": null,
-            "532": null,
-            "535": null,
-            "537": null,
-            "539": null,
-            "541": null,
-            "544": null,
-            "546": null,
-            "548": null,
-            "550": null,
-            "553": null,
-            "555": null,
-            "557": null,
-            "559": null,
-            "562": null,
-            "564": null
+            "0": 0.5753754170590667,
+            "2": 0.607169955325414,
+            "5": 0.5595402970102621,
+            "7": 0.320511903517411,
+            "9": 0.38461538461538464,
+            "11": 0.47299949998622326,
+            "14": 0.5212750421303977,
+            "16": 0.22531270269377676,
+            "18": 0.3590485243760045,
+            "20": 0.28652955079723597,
+            "23": 0.35170213145381357,
+            "25": 0.17421784051615896,
+            "27": 0.3847142258932327,
+            "29": 0.216351575826258,
+            "32": 0.34060256221507346,
+            "34": 0.320511903517411,
+            "36": 0.35926781760770415,
+            "39": 0.37929259536506554,
+            "41": 0.34354859944917243,
+            "43": 0.31104010259734793,
+            "45": 0.4335103208613248,
+            "48": 0.3960840477066553,
+            "50": 0.2975210724106618,
+            "52": 0.6241868856700561,
+            "54": 0.3235900891597552,
+            "57": 0.5124694713834329,
+            "59": 0.6102749066114557,
+            "61": 0.5429723268369016,
+            "63": 0.47911978476788575,
+            "66": 0.5847150457057729,
+            "68": 0.569401553739836,
+            "70": 0.5922993104082946,
+            "72": 0.33460050894397847,
+            "75": 0.5047319315907847,
+            "77": 0.6291031944396042,
+            "79": 0.5382404270630542,
+            "82": 0.46055496247605854,
+            "84": 0.38461538461538464,
+            "86": 0.38461538461538464,
+            "88": 0.5716494840003333,
+            "91": 0.38461538461538464,
+            "93": 0.3361952005168952,
+            "95": 0.3694701603789753,
+            "97": 0.32828769969641375,
+            "100": 0.320511903517411,
+            "102": 0.4771104604099621,
+            "104": 0.38461538461538464,
+            "106": 0.4113356201234675,
+            "109": 0.5469586140193307,
+            "111": 0.5887266524396878,
+            "113": 0.4801383924939761,
+            "116": 0.4359315909631582,
+            "118": 0.5723743265753443,
+            "120": 0.5576909321991934,
+            "122": 0.46536139872856547,
+            "125": 0.5576909321991934,
+            "127": 0.4218928269262068,
+            "129": 0.49999724901377146,
+            "131": 0.4354571995576485,
+            "134": 0.5576909321991934,
+            "136": 0.339255811927998,
+            "138": 0.6486270429416872,
+            "140": 0.3844493013936043,
+            "143": 0.38461538461538464,
+            "145": 0.3999341940889603,
+            "147": 0.38461538461538464,
+            "149": 0.42060203131029766,
+            "152": 0.5576909321991934,
+            "154": 0.5576909321991934,
+            "156": 0.6666232330119137,
+            "159": 0.5576909321991934,
+            "161": 0.38425181500382743,
+            "163": 0.4405094858911079,
+            "165": 0.33949382356747826,
+            "168": 0.38461538461538464,
+            "170": 0.4775619571763708,
+            "172": 0.5576909321991934,
+            "174": 0.522976569519446,
+            "177": 0.43583909268545007,
+            "179": 0.38461538461538464,
+            "181": 0.42073445585380675,
+            "183": 0.49657215982767605,
+            "186": 0.5576909321991934,
+            "188": 0.6760995047990653,
+            "190": 0.4387279800598501,
+            "193": 0.3838531647099828,
+            "195": 0.4282520373140841,
+            "197": 0.6631954034452355,
+            "199": 0.38461538461538464,
+            "202": 0.33651708963342003,
+            "204": 0.3466773536233941,
+            "206": 0.3360993781741255,
+            "208": 0.3360993781741255,
+            "211": 0.45085401179391005,
+            "213": 0.38006577925932983,
+            "215": 0.320511903517411,
+            "217": 0.320511903517411,
+            "220": 0.3360993781741255,
+            "222": 0.3360993781741255,
+            "224": 0.3360993781741255,
+            "227": 0.3360993781741255,
+            "229": 0.3506884538523331,
+            "231": 0.46790511194988516,
+            "233": 0.320511903517411,
+            "236": 0.6483591304303531,
+            "238": 0.320511903517411,
+            "240": 0.2898608049452647,
+            "242": 0.3360993781741255,
+            "245": 0.46368736783945724,
+            "247": 0.3518149695446736,
+            "249": 0.320511903517411,
+            "251": 0.320511903517411,
+            "254": 0.6155928588595377,
+            "256": 0.323064486316739,
+            "258": 0.3605114594650355,
+            "260": 0.320511903517411,
+            "263": 0.3787698571542551,
+            "265": 0.320511903517411,
+            "267": 0.320511903517411,
+            "270": 0.2756363125826982,
+            "272": 0.403592866218548,
+            "274": 0.320511903517411,
+            "276": 0.5161138397897456,
+            "279": 0.3360993781741255,
+            "281": 0.48702395770538903,
+            "283": 0.4813388239347334,
+            "285": 0.320511903517411,
+            "288": 0.320511903517411,
+            "290": 0.42968060786299367,
+            "292": 0.320511903517411,
+            "294": 0.35110221927537993,
+            "297": 0.31957565642909097,
+            "299": 0.3360993781741255,
+            "301": 0.3360993781741255,
+            "304": 0.320511903517411,
+            "306": 0.4423090678008066,
+            "308": 0.47085158389199466,
+            "310": 0.5576909321991934,
+            "313": 0.3360993781741255,
+            "315": 0.4423090678008066,
+            "317": 0.320511903517411,
+            "319": 0.4423090678008066,
+            "322": 0.4423090678008066,
+            "324": 0.3360993781741255,
+            "326": 0.320511903517411,
+            "328": 0.3360993781741255,
+            "331": 0.2987542113923059,
+            "333": 0.4423090678008066,
+            "335": 0.320511903517411,
+            "337": 0.320511903517411,
+            "340": 0.320511903517411,
+            "342": 0.4423090678008066,
+            "344": 0.2987542113923059,
+            "347": 0.2987542113923059,
+            "349": 0.3360993781741255,
+            "351": 0.3360993781741255,
+            "353": 0.3360993781741255,
+            "356": 0.3360993781741255,
+            "358": 0.6639006218258745,
+            "360": 0.5576909321991934,
+            "362": 0.3360993781741255,
+            "365": 0.6115514436672669,
+            "367": 0.3360993781741255,
+            "369": 0.3360993781741255,
+            "371": 0.5576909321991934,
+            "374": 0.6153846153846154,
+            "376": 0.2987542113923059,
+            "378": 0.6639006218258745,
+            "381": 0.6639006218258745,
+            "383": 0.6639006218258745,
+            "385": 0.2987542113923059,
+            "387": 0.3360993781741255,
+            "390": 0.3360993781741255,
+            "392": 0.3360993781741255,
+            "394": 0.3360993781741255,
+            "396": 0.3360993781741255,
+            "399": 0.320511903517411,
+            "401": 0.3360993781741255,
+            "403": 0.3360993781741255,
+            "405": 0.6224063877828667,
+            "408": 0.6224063877828667,
+            "410": 0.3360993781741255,
+            "412": 0.6639006218258745,
+            "415": 0.6639006218258745,
+            "417": 0.6224063877828667,
+            "419": 0.3360993781741255,
+            "421": 0.320511903517411,
+            "424": 0.46906452666643084,
+            "426": 0.6639006218258745,
+            "428": 0.6639006218258745,
+            "430": 0.320511903517411,
+            "433": 0.6639006218258745,
+            "435": 0.2704124742794832,
+            "437": 0.2987542113923059,
+            "439": 0.40770068959170536,
+            "442": 0.286661539175405,
+            "444": 0.3360993781741255,
+            "446": 0.31474840420170913,
+            "448": 0.3360993781741255,
+            "451": 0.7698063149397562,
+            "453": 0.320511903517411,
+            "455": 0.3360993781741255,
+            "458": 0.27214612496677504,
+            "460": 0.3360993781741255,
+            "462": 0.8497143794779265,
+            "464": 0.3360993781741255,
+            "467": 0.320511903517411,
+            "469": 0.320511903517411,
+            "471": 0.6639006218258745,
+            "473": 0.6224063877828667,
+            "476": 0.320511903517411,
+            "478": 0.28064730994212717,
+            "480": 0.320511903517411,
+            "482": 0.6639006218258745,
+            "485": 0.3360993781741255,
+            "487": 0.5271042247106431,
+            "489": 0.320511903517411,
+            "492": 0.32127668878561744,
+            "494": 0.4221488388597931,
+            "496": 0.45832702626555033,
+            "498": 0.5784820436103655,
+            "501": 0.6639006218258745,
+            "503": 0.3360993781741255,
+            "505": 0.5299272560535115,
+            "507": 0.6639006218258745,
+            "510": 0.3416431008788473,
+            "512": 0.6639006218258745,
+            "514": 0.6639006218258745,
+            "516": 0.320511903517411,
+            "519": 0.320511903517411,
+            "521": 0.6639006218258745,
+            "523": 0.320511903517411,
+            "525": 0.6639006218258745,
+            "528": 0.37311220683558644,
+            "530": 0.3396547319341632,
+            "532": 0.7708867333691418,
+            "535": 0.7806527134606472,
+            "537": 0.5329350762914254,
+            "539": 0.6224063877828667,
+            "541": 0.320511903517411,
+            "544": 0.6224063877828667,
+            "546": 0.6404845688584976,
+            "548": 0.8101375902608403,
+            "550": 0.2987542113923059,
+            "553": 0.3360993781741255,
+            "555": 0.6639006218258745,
+            "557": 0.6639006218258745,
+            "559": 0.3360993781741255,
+            "562": 0.3360993781741255,
+            "564": 0.6639006218258745
           }
         },
         "flagged": {
+          "16": [
+            "peak_velocity"
+          ],
+          "77": [
+            "p95_jerk"
+          ],
+          "84": [
+            "peak_velocity"
+          ],
           "147": [
             "duration_s"
+          ],
+          "199": [
+            "peak_velocity"
           ],
           "211": [
             "duration_s"
@@ -1415,10 +3941,90 @@
           ],
           "297": [
             "duration_s"
+          ],
+          "335": [
+            "peak_velocity"
+          ],
+          "430": [
+            "p95_jerk",
+            "peak_velocity"
+          ],
+          "469": [
+            "p95_jerk"
+          ],
+          "523": [
+            "peak_velocity"
+          ],
+          "532": [
+            "p95_jerk",
+            "peak_velocity"
+          ],
+          "535": [
+            "p95_jerk"
+          ],
+          "546": [
+            "p95_jerk"
           ]
         }
       },
       "findings": [
+        {
+          "severity": "INFO",
+          "message": "episode 430: IQR outlier on p95_jerk, peak_velocity",
+          "episode_index": 430,
+          "details": {
+            "metrics": [
+              "p95_jerk",
+              "peak_velocity"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 532: IQR outlier on p95_jerk, peak_velocity",
+          "episode_index": 532,
+          "details": {
+            "metrics": [
+              "p95_jerk",
+              "peak_velocity"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 16: IQR outlier on peak_velocity",
+          "episode_index": 16,
+          "details": {
+            "metrics": [
+              "peak_velocity"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 77: IQR outlier on p95_jerk",
+          "episode_index": 77,
+          "details": {
+            "metrics": [
+              "p95_jerk"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 84: IQR outlier on peak_velocity",
+          "episode_index": 84,
+          "details": {
+            "metrics": [
+              "peak_velocity"
+            ],
+            "far_out": false
+          }
+        },
         {
           "severity": "INFO",
           "message": "episode 147: IQR outlier on duration_s",
@@ -1426,6 +4032,17 @@
           "details": {
             "metrics": [
               "duration_s"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 199: IQR outlier on peak_velocity",
+          "episode_index": 199,
+          "details": {
+            "metrics": [
+              "peak_velocity"
             ],
             "far_out": false
           }
@@ -1470,6 +4087,61 @@
           "details": {
             "metrics": [
               "duration_s"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 335: IQR outlier on peak_velocity",
+          "episode_index": 335,
+          "details": {
+            "metrics": [
+              "peak_velocity"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 469: IQR outlier on p95_jerk",
+          "episode_index": 469,
+          "details": {
+            "metrics": [
+              "p95_jerk"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 523: IQR outlier on peak_velocity",
+          "episode_index": 523,
+          "details": {
+            "metrics": [
+              "peak_velocity"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 535: IQR outlier on p95_jerk",
+          "episode_index": 535,
+          "details": {
+            "metrics": [
+              "p95_jerk"
+            ],
+            "far_out": false
+          }
+        },
+        {
+          "severity": "INFO",
+          "message": "episode 546: IQR outlier on p95_jerk",
+          "episode_index": 546,
+          "details": {
+            "metrics": [
+              "p95_jerk"
             ],
             "far_out": false
           }
@@ -1579,40 +4251,51 @@
     {
       "id": "deployment-readiness",
       "title": "Deployment readiness (would this dataset serve a policy?)",
-      "verdict": "INFO",
+      "verdict": "PASS",
       "weight": 10,
       "weight_basis": "placeholder",
-      "summary": "0 blocker(s), 0 warning(s)",
+      "summary": "no deployment blockers found",
+      "skipped": false,
+      "skip_reason": "",
+      "details": {},
+      "findings": [],
+      "charge": 0
+    },
+    {
+      "id": "stats-f32-fingerprint",
+      "title": "Stats f32 accumulation fingerprint",
+      "verdict": "INFO",
+      "weight": 8,
+      "weight_basis": "placeholder",
+      "summary": "per-episode stats carry naive float32 accumulation (2 episode(s))",
       "skipped": false,
       "skip_reason": "",
       "details": {},
       "findings": [
         {
           "severity": "INFO",
-          "message": "no observation.state column found (checked the usual aliases) - state/action checks could not run",
+          "message": "per-episode stats reproduce naive float32 accumulation bitwise (2 sampled episode(s), observation.state dims [15], action dims [15]): the converter's stats are accumulation-rounded, not data-exact; constant channels get a fabricated std and a DC-offset mean",
           "episode_index": null,
-          "details": {}
-        },
-        {
-          "severity": "INFO",
-          "message": "no action column found (checked the usual aliases) - state/action checks could not run",
-          "episode_index": null,
-          "details": {}
+          "details": {
+            "episodes": {
+              "observation.state": [
+                0
+              ],
+              "action": [
+                421
+              ]
+            },
+            "dims": {
+              "observation.state": [
+                15
+              ],
+              "action": [
+                15
+              ]
+            }
+          }
         }
       ],
-      "charge": 0
-    },
-    {
-      "id": "stats-f32-fingerprint",
-      "title": "Stats f32 accumulation fingerprint",
-      "verdict": "SKIP",
-      "weight": 8,
-      "weight_basis": "placeholder",
-      "summary": "",
-      "skipped": true,
-      "skip_reason": "no per-episode stats",
-      "details": {},
-      "findings": [],
       "charge": 0
     }
   ]

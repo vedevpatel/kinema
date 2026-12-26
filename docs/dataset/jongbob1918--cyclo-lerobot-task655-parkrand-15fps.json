@@ -6,49 +6,55 @@
   "fps": 15.0,
   "truncated": true,
   "video_audited": 5,
-  "score": 38,
+  "score": 88,
   "score_model": "tiered-v3",
-  "verdict": "FAIL",
+  "partial": false,
+  "unchecked": [],
+  "unread_columns": [],
+  "verdict": "WARN",
   "checks": [
     {
       "id": "stats-drift",
       "title": "Stats drift (stored normalization stats vs actual data)",
-      "verdict": "FAIL",
+      "verdict": "INFO",
       "weight": 6,
       "weight_basis": "measured",
-      "summary": "worst error 4.0x the FAIL threshold",
+      "summary": "data matches per-episode stats of the loaded episodes (worst 0% of the FAIL threshold)",
       "skipped": false,
       "skip_reason": "",
       "details": {},
       "findings": [
         {
-          "severity": "WARN",
-          "message": "observation.state.std: per-episode stats is off by 99.5% on dim 17 (stored 0.00100001, data (40 loaded episodes with frames) 4.74802e-06). Normalization at training and inference will disagree.",
+          "severity": "INFO",
+          "message": "observation.state: 6 near-constant dim(s) stored with a protective minimum std of 0.001 - not scored as drift",
           "episode_index": null,
           "details": {
             "feature": "observation.state",
-            "stat": "std",
-            "dim": 17,
-            "error": 0.995252033693392,
-            "unit": "relative",
-            "reference": "per-episode stats"
+            "dims": [
+              16,
+              17,
+              18,
+              19,
+              20,
+              21
+            ]
           }
         },
         {
-          "severity": "FAIL",
-          "message": "action.std: per-episode stats is off by 99.5% on dim 17 (stored 0.00100001, data (40 loaded episodes with frames) 4.98782e-06). Normalization at training and inference will disagree. Stored std is 200.5x the real one: the loss on this action dim is down-weighted ~40197x.",
+          "severity": "INFO",
+          "message": "action: 3 near-constant dim(s) stored with a protective minimum std of 0.001 - not scored as drift",
           "episode_index": null,
           "details": {
             "feature": "action",
-            "stat": "std",
-            "dim": 17,
-            "error": 0.9950122427008965,
-            "unit": "relative",
-            "reference": "per-episode stats"
+            "dims": [
+              16,
+              17,
+              18
+            ]
           }
         }
       ],
-      "charge": 25
+      "charge": 0
     },
     {
       "id": "timestamp-grid",
@@ -92,10 +98,10 @@
     {
       "id": "calibration-drift",
       "title": "Calibration drift (action vs state on still frames)",
-      "verdict": "FAIL",
+      "verdict": "INFO",
       "weight": 10,
       "weight_basis": "measured",
-      "summary": "3 joint(s) miscalibrated; not compared: 3 no motion",
+      "summary": "17 joint(s) + 2 gripper(s) agree; worst offset +123.2% of range (joint 18); not compared: 3 no motion",
       "skipped": false,
       "skip_reason": "",
       "details": {
@@ -297,8 +303,8 @@
           }
         },
         {
-          "severity": "FAIL",
-          "message": "joint 16 (head_joint1): commanded and measured position disagree by -119.9% of its range on still frames, the same across its range - leader/follower calibration drift; the policy learns a shifted target",
+          "severity": "INFO",
+          "message": "joint 16 (head_joint1): barely commanded (command range 0.0013, typical joint 1) and within 0.0016 of the measured position - a percentage of that range is noise, so no calibration verdict",
           "episode_index": null,
           "details": {
             "joint": 16,
@@ -307,12 +313,12 @@
             "r2": 0.0003076473857986928,
             "line_vs_step": 0.7024171256412468,
             "still_frames": 4331,
-            "kind": "offset"
+            "kind": "barely-commanded"
           }
         },
         {
-          "severity": "FAIL",
-          "message": "joint 17 (head_joint2): commanded and measured position disagree by +87.2% of its range on still frames, the same across its range - leader/follower calibration drift; the policy learns a shifted target",
+          "severity": "INFO",
+          "message": "joint 17 (head_joint2): barely commanded (command range 1.2e-05, typical joint 1) and within 1.5e-05 of the measured position - a percentage of that range is noise, so no calibration verdict",
           "episode_index": null,
           "details": {
             "joint": 17,
@@ -321,12 +327,12 @@
             "r2": 0.009550859569942505,
             "line_vs_step": 0.8574352684505088,
             "still_frames": 4171,
-            "kind": "offset"
+            "kind": "barely-commanded"
           }
         },
         {
-          "severity": "FAIL",
-          "message": "joint 18 (lift_joint): commanded and measured position disagree by +123.2% of its range on still frames, the same across its range - leader/follower calibration drift; the policy learns a shifted target",
+          "severity": "INFO",
+          "message": "joint 18 (lift_joint): barely commanded (command range 0.00081, typical joint 1) and within 0.0011 of the measured position - a percentage of that range is noise, so no calibration verdict",
           "episode_index": null,
           "details": {
             "joint": 18,
@@ -335,11 +341,11 @@
             "r2": 8.702989511899517e-05,
             "line_vs_step": 0.6597038016897615,
             "still_frames": 4197,
-            "kind": "offset"
+            "kind": "barely-commanded"
           }
         }
       ],
-      "charge": 25
+      "charge": 0
     },
     {
       "id": "idle-segments",

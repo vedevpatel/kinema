@@ -6,9 +6,12 @@
   "fps": 25.0,
   "truncated": true,
   "video_audited": 5,
-  "score": 100,
+  "score": 75,
   "score_model": "tiered-v3",
-  "verdict": "INFO",
+  "partial": false,
+  "unchecked": [],
+  "unread_columns": [],
+  "verdict": "FAIL",
   "checks": [
     {
       "id": "stats-drift",
@@ -39,15 +42,48 @@
     {
       "id": "dropped-frames",
       "title": "Dropped / duplicated frames",
-      "verdict": "PASS",
+      "verdict": "FAIL",
       "weight": 2,
       "weight_basis": "measured",
-      "summary": "frame_index contiguous; episode lengths and video segments match the data",
+      "summary": "3 video segment mismatch(es)",
       "skipped": false,
       "skip_reason": "",
-      "details": {},
-      "findings": [],
-      "charge": 0
+      "details": {
+        "robustness": {
+          "probed": [
+            "unit-milli",
+            "unit-kilo",
+            "order-reversed",
+            "half-sample"
+          ]
+        }
+      },
+      "findings": [
+        {
+          "severity": "FAIL",
+          "message": "camera observation.images.scene_cam: 2 episode(s) whose video segment is shorter than the data (e.g. episode 582: 376 video frames, 377 rows) - for the rows past the segment end LeRobot returns the next episode's frames, with no error",
+          "episode_index": null,
+          "details": {
+            "camera": "observation.images.scene_cam",
+            "episodes": [
+              582,
+              867
+            ]
+          }
+        },
+        {
+          "severity": "FAIL",
+          "message": "camera observation.images.wrist_cam: 1 episode(s) whose video segment is shorter than the data (e.g. episode 582: 376 video frames, 377 rows) - for the rows past the segment end LeRobot returns the next episode's frames, with no error",
+          "episode_index": null,
+          "details": {
+            "camera": "observation.images.wrist_cam",
+            "episodes": [
+              582
+            ]
+          }
+        }
+      ],
+      "charge": 25
     },
     {
       "id": "calibration-drift",
