@@ -84,7 +84,7 @@ def dim_video_dataset(tmp_path):
     # every episode genuinely underexposed (a "very dim" render): dark frames
     # shrink the blur metric, and the two must not double-report
     def dim(_ep):
-        return (_frame(0) * 0.07).astype(np.uint8)  # brightest pixel 17: dim, just above black
+        return (_frame(0) * 0.04 + 14).astype(np.uint8)  # sensor floor: dim, not black
     root = make_dataset(tmp_path / "dim", episodes=EPISODES)
     _write_videos(root, dim)
     return root
