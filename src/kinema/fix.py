@@ -15,6 +15,7 @@ fingerprint (engine.py): changing it does not make board rows stale.
 
 from __future__ import annotations
 
+import gc
 import json
 import os
 import re
@@ -168,8 +169,14 @@ def _compute(x: np.ndarray, quantiles: list[str]) -> dict[str, np.ndarray]:
 
 def _recompute(root: Path, feats: list[str], quantiles: dict[str, list[str]],
                lengths: dict[int, int]) -> tuple[dict, dict, dict, int]:
-    """(per-episode stats, dataset stats, {feature: why not}, frame count)."""
-    per_ep: dict[int, dict[str, dict]] = {}
+    """(per-episode stats, dataset stats, {feature: why not}, frame count).
+
+    Per-episode stats are {feature: {stat: (episodes, width) array}}, rows in
+    episode-id order: one object per episode and stat does not fit in memory on
+    a dataset with tens of thousands of episodes."""
+    index = {e: r for r, e in enumerate(sorted(lengths))}
+    per_ep: dict[str, dict[str, np.ndarray]] = {}
+    seen: set[int] = set()
     values: dict[str, list[np.ndarray]] = {f: [] for f in feats if quantiles.get(f)}
     bad: dict[str, str] = {}
     frames = 0
@@ -191,12 +198,12 @@ def _recompute(root: Path, feats: list[str], quantiles: dict[str, list[str]],
         for ep, rows in groups:
             if ep not in lengths:
                 raise DatasetError(f"{rel} holds episode {ep}, which the metadata does not list")
-            if ep in per_ep:
+            if ep in seen:
                 raise DatasetError(f"episode {ep} is split across data files")
             if lengths[ep] != len(rows):
                 raise DatasetError(f"episode {ep} has {len(rows)} rows but the metadata says {lengths[ep]}; "
                                    "fix the data before recomputing stats")
-            per_ep[ep] = {}
+            seen.add(ep)
         for feat in feats:
             try:
                 x = _values(table, feat)
@@ -209,8 +216,14 @@ def _recompute(root: Path, feats: list[str], quantiles: dict[str, list[str]],
             if feat in values:
                 values[feat].append(x)
             for ep, rows in groups:
-                per_ep[ep][feat] = _compute(x[rows], quantiles.get(feat, []))
-    missing = sorted(set(lengths) - set(per_ep))
+                new = _compute(x[rows], quantiles.get(feat, []))
+                table_ = per_ep.setdefault(feat, {k: np.empty((len(index), v.size)) for k, v in new.items()})
+                if table_["mean"].shape[1] != x.shape[1]:
+                    bad[feat] = "its width differs between episodes"
+                    break
+                for stat, value in new.items():
+                    table_[stat][index[ep]] = value
+    missing = sorted(set(lengths) - seen)
     if missing:
         raise DatasetError(f"{len(missing)} episode(s) have no frames (e.g. {missing[0]}); "
                            "stats from part of the data would be wrong")
@@ -218,9 +231,9 @@ def _recompute(root: Path, feats: list[str], quantiles: dict[str, list[str]],
     for feat in feats:
         if feat in bad:
             continue
-        agg = aggregate([per_ep[e][feat] for e in sorted(per_ep)])
+        agg = aggregate([{k: per_ep[feat][k][r] for k in _BASE} for r in range(len(index))])
         if agg is None:
-            bad[feat] = "its width differs between episodes"
+            bad[feat] = "it could not be pooled over episodes"
             continue
         if feat in values:
             # exact dataset quantiles: they cannot be pooled from per-episode ones
@@ -251,14 +264,38 @@ def _keep_floor(old: dict, new: dict) -> int:
     return int(floored.sum())
 
 
-def _differences(old: dict, new: dict, whole: dict | None = None) -> list[dict]:
-    """Stored values that are wrong by enough to matter.
+def _tolerance(stat: str, whole: dict) -> np.ndarray | float:
+    """Per dim, how far off a stored value may be, at the dataset's scale."""
+    if stat == "count":
+        return 0.0
+    rng = whole["max"] - whole["min"]
+    if stat == "mean":
+        tol = _WRONG_MEAN_SIGMA * np.maximum(whole["std"], 1e-3 * rng)
+    elif stat == "std":
+        tol = _WRONG_STD * whole["std"]
+    else:
+        tol = _WRONG_RANGE * rng
+    return np.maximum(tol, np.maximum(noise_floor(whole), 1e-12))
 
-    "Matter" is measured against the whole dataset's spread (``whole``), also
-    for one episode's entry: that is the scale training normalizes on."""
-    whole = whole or new
+
+def _wrong_episodes(old: dict, new: dict, whole: dict) -> np.ndarray:
+    """``_stale`` for every episode's entry of one feature at once. ``old``
+    is {stat: (values, present)} as stored."""
+    wrong = np.zeros(len(new["mean"]), dtype=bool)
+    for stat, (stored, present) in old.items():
+        if stored.shape != new[stat].shape:
+            wrong |= present
+            continue
+        off = ~(np.abs(stored - new[stat]) <= _tolerance(stat, whole))
+        if stat == "std":
+            off &= ~(flat_in_data(whole) & np.isfinite(stored))
+        wrong |= present & off.any(axis=1)
+    return wrong
+
+
+def _differences(old: dict, new: dict) -> list[dict]:
+    """Stored values of meta/stats.json that are wrong by enough to matter."""
     out = []
-    scale = noise_floor(whole)
     for stat, value in new.items():
         if old.get(stat) is None:
             out.append({"stat": stat, "dims": int(value.size), "worst_dim": 0, "stored": None,
@@ -269,23 +306,13 @@ def _differences(old: dict, new: dict, whole: dict | None = None) -> list[dict]:
             out.append({"stat": stat, "dims": int(value.size), "worst_dim": 0, "stored": None,
                         "recomputed": float(value[0])})
             continue
-        if stat == "count":
-            tol: np.ndarray | float = 0.0
-        else:
-            rng = whole["max"] - whole["min"]
-            if stat == "mean":
-                tol = _WRONG_MEAN_SIGMA * np.maximum(whole["std"], 1e-3 * rng)
-            elif stat == "std":
-                tol = _WRONG_STD * whole["std"]
-            else:
-                tol = _WRONG_RANGE * rng
-            tol = np.maximum(tol, np.maximum(scale, 1e-12))
+        tol = _tolerance(stat, new)
         gap = np.abs(stored - value)
         wrong = ~(gap <= tol)
         if stat == "std":
             # a dim that does not move normalizes to a constant whatever its
             # std says: converter rounding noise, not a repair
-            wrong &= ~(flat_in_data(whole) & np.isfinite(stored))
+            wrong &= ~(flat_in_data(new) & np.isfinite(stored))
         if wrong.any():
             rel = np.where(wrong, np.nan_to_num(gap / np.maximum(tol, 1e-300), nan=np.inf), -1.0)
             d = int(np.argmax(rel))
@@ -294,14 +321,14 @@ def _differences(old: dict, new: dict, whole: dict | None = None) -> list[dict]:
     return out
 
 
-def _stale(old: dict, new: dict, whole: dict | None = None) -> list[dict]:
+def _stale(old: dict, new: dict) -> list[dict]:
     """Everything to rewrite in one feature's entry, or nothing.
 
     mean, std, min, max and count are exact numbers, so they decide whether
     the entry is wrong. Quantiles are estimated differently by every
     converter and never trigger a rewrite alone; once an entry is wrong they
     are replaced with the rest, since they came from the same pass."""
-    diffs = _differences(old, new, whole)
+    diffs = _differences(old, new)
     return diffs if any(d["stat"] in _BASE for d in diffs) else []
 
 
@@ -338,7 +365,9 @@ def _typed(values: list, old_type: pa.DataType) -> pa.Array:
     return pa.array(values)  # an integer column that now holds a mean
 
 
-def _write_episode_parquet(root: Path, updates: dict[int, dict], shapes: dict[str, list[int]]) -> None:
+def _write_episode_parquet(root: Path, updates: dict, index: dict[int, int],
+                           shapes: dict[str, list[int]]) -> None:
+    """``updates`` is {feature: (rows to rewrite, {stat: (episodes, width)})}."""
     for path in sorted((root / "meta" / "episodes").glob("**/*.parquet")):
         pf = pq.ParquetFile(path)
         table = pf.read()
@@ -346,14 +375,17 @@ def _write_episode_parquet(root: Path, updates: dict[int, dict], shapes: dict[st
         touched = False
         for i, name in enumerate(table.column_names):
             parts = name.split("/")
-            if len(parts) != 3 or parts[0] != "stats" or parts[1] not in shapes:
+            if len(parts) != 3 or parts[0] != "stats" or parts[1] not in updates:
                 continue
             _, feat, stat = parts
+            wrong, values = updates[feat]
+            if stat not in values or not any(wrong[index[e]] for e in eps):
+                continue
             column = table.column(i).to_pylist()
-            new = [_nested(updates[e][feat][stat], stat, column[r], shapes[feat])
-                   if feat in updates.get(e, {}) and stat in updates[e][feat] else column[r]
-                   for r, e in enumerate(eps)]
-            array = _typed(new, table.schema.field(i).type)
+            for r, e in enumerate(eps):
+                if wrong[index[e]] and column[r] is not None:
+                    column[r] = _nested(values[stat][index[e]], stat, column[r], shapes[feat])
+            array = _typed(column, table.schema.field(i).type)
             table = table.set_column(i, pa.field(name, array.type), array)
             touched = True
         if touched:
@@ -361,54 +393,81 @@ def _write_episode_parquet(root: Path, updates: dict[int, dict], shapes: dict[st
             pq.write_table(table, path, compression="none" if codec == "uncompressed" else codec)
 
 
-def _write_episode_jsonl(path: Path, updates: dict[int, dict], shapes: dict[str, list[int]]) -> None:
+def _write_episode_jsonl(path: Path, updates: dict, index: dict[int, int],
+                         shapes: dict[str, list[int]]) -> None:
     lines = []
     for line in path.read_text().splitlines():
         if not line.strip():
             continue
         rec = json.loads(line)
         stats = rec.get("stats") or {}
-        for feat, new in updates.get(int(rec["episode_index"]), {}).items():
+        r = index.get(int(rec["episode_index"]))
+        for feat, (wrong, values) in updates.items():
             entry = stats.get(feat)
-            if entry is None:
+            if entry is None or r is None or not wrong[r]:
                 continue
             for stat in entry:
-                if stat in new:
-                    entry[stat] = _nested(new[stat], stat, entry[stat], shapes[feat])
+                if stat in values and entry[stat] is not None:
+                    entry[stat] = _nested(values[stat][r], stat, entry[stat], shapes[feat])
         lines.append(json.dumps(rec))
     path.write_text("\n".join(lines) + "\n")
 
 
-def _stored_episode_stats(root: Path, feats: list[str]) -> dict[int, dict[str, dict]]:
-    out: dict[int, dict[str, dict]] = {}
+def _rows_of(column: list, rows: np.ndarray, values: np.ndarray, present: np.ndarray) -> None:
+    """Put stored entries into (episodes, width); a wrong width stays NaN."""
+    for r, item in zip(rows, column):
+        if item is None:
+            continue
+        present[r] = True
+        flat = _flat(item)
+        if flat is not None and flat.size == values.shape[1]:
+            values[r] = flat
+
+
+def _stored_episode_stats(root: Path, per_ep: dict, index: dict[int, int]) -> dict:
+    """{feature: {stat: ((episodes, width), present)}} for the exact stats."""
+    out: dict[str, dict[str, tuple[np.ndarray, np.ndarray]]] = {}
+
+    def _slot(feat: str, stat: str) -> tuple[np.ndarray, np.ndarray]:
+        return out.setdefault(feat, {}).setdefault(
+            stat, (np.full(per_ep[feat][stat].shape, np.nan), np.zeros(len(index), dtype=bool)))
+
     ep_dir = root / "meta" / "episodes"
     jsonl = root / "meta" / "episodes_stats.jsonl"
     if ep_dir.is_dir():
         for path in sorted(ep_dir.glob("**/*.parquet")):
-            cols = [c for c in pq.read_schema(path).names
-                    if c.count("/") == 2 and c.startswith("stats/") and c.split("/")[1] in feats]
-            if not cols:
-                continue
-            table = pq.read_table(path, columns=["episode_index", *cols]).to_pydict()
-            for r, ep in enumerate(table["episode_index"]):
-                for c in cols:
-                    _, feat, stat = c.split("/")
-                    if (stat in _BASE or _QUANTILE.match(stat)) and table[c][r] is not None:
-                        out.setdefault(int(ep), {}).setdefault(feat, {})[stat] = table[c][r]
+            names = pq.read_schema(path).names
+            eps = pq.read_table(path, columns=["episode_index"]).column(0).to_pylist()
+            rows = np.array([index.get(int(e), -1) for e in eps])
+            for name in names:
+                parts = name.split("/")
+                if len(parts) != 3 or parts[0] != "stats" or parts[1] not in per_ep or parts[2] not in _BASE:
+                    continue
+                column = pq.read_table(path, columns=[name]).column(0).to_pylist()
+                keep = rows >= 0
+                _rows_of([c for c, k in zip(column, keep) if k], rows[keep], *_slot(parts[1], parts[2]))
     elif jsonl.exists():
-        for line in jsonl.read_text().splitlines():
-            if not line.strip():
-                continue
-            rec = json.loads(line)
-            for feat, entry in (rec.get("stats") or {}).items():
-                if feat in feats and isinstance(entry, dict):
-                    out.setdefault(int(rec["episode_index"]), {})[feat] = entry
+        with open(jsonl) as fh:
+            for line in fh:
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                r = index.get(int(rec["episode_index"]))
+                for feat, entry in (rec.get("stats") or {}).items():
+                    if r is None or feat not in per_ep or not isinstance(entry, dict):
+                        continue
+                    for stat in _BASE:
+                        if stat in entry:
+                            _rows_of([entry[stat]], np.array([r]), *_slot(feat, stat))
     return out
 
 
 def _stats_drift(root: Path) -> tuple[str, list[str]]:
     ctx = load_dataset(str(root))
     result = StatsDriftCheck().run(ctx, CheckConfig())
+    del ctx  # the whole dataset: give its memory back before the next pass
+    gc.collect()
+    pa.default_memory_pool().release_unused()
     return result.verdict.name.replace("OK", "PASS"), [
         f.message for f in result.findings if f.severity in (Severity.WARN, Severity.FAIL)]
 
@@ -448,33 +507,45 @@ def _repair(root: Path, report: FixReport, write: bool) -> None:
     if not feats:
         raise DatasetError("no numeric feature to recompute stats for")
 
-    stored_eps = _stored_episode_stats(root, feats)
-    quantiles = {}
-    for feat in feats:
-        keys = set(_quantile_keys(stats_json.get(feat) or {}))
-        for rec in stored_eps.values():
-            keys.update(_quantile_keys(rec.get(feat) or {}))
-        quantiles[feat] = sorted(keys)
+    quantile_names: dict[str, set[str]] = {f: set(_quantile_keys(stats_json.get(f) or {})) for f in feats}
+    if ep_dir.is_dir():
+        for path in ep_dir.glob("**/*.parquet"):
+            for name in pq.read_schema(path).names:
+                parts = name.split("/")
+                if len(parts) == 3 and parts[0] == "stats" and parts[1] in quantile_names and _QUANTILE.match(parts[2]):
+                    quantile_names[parts[1]].add(parts[2])
+    elif jsonl.is_file():
+        with open(jsonl) as fh:
+            for line in fh:
+                if line.strip():
+                    for feat, entry in (json.loads(line).get("stats") or {}).items():
+                        if feat in quantile_names:
+                            quantile_names[feat].update(_quantile_keys(entry or {}))
+    quantiles = {f: sorted(k) for f, k in quantile_names.items()}
 
     per_ep, total, bad, report.frames = _recompute(root, feats, quantiles, lengths)
-    report.episodes = len(per_ep)
+    index = {e: r for r, e in enumerate(sorted(lengths))}
+    report.episodes = len(index)
     report.unfixed = [f"{feat}: left as stored, {why}" for feat, why in sorted(bad.items())]
     shapes = {f: list((features[f] or {}).get("shape") or []) for f in total}
 
     floors: dict[str, int] = {}
-    updates: dict[int, dict] = {}
-    for ep, rec in stored_eps.items():
-        for feat, old in rec.items():
-            if feat not in total or ep not in per_ep:
-                continue
-            new = per_ep[ep][feat]
-            _keep_floor(old, new)
-            # only what was stored: never invent a per-episode stat
-            kept = {k: v for k, v in new.items() if k in old}
-            if _stale(old, kept, total[feat]):
-                updates.setdefault(ep, {})[feat] = kept
-                report.episode_features[feat] = report.episode_features.get(feat, 0) + 1
-    report.episodes_changed = len(updates)
+    updates: dict[str, tuple[np.ndarray, dict]] = {}
+    any_wrong = np.zeros(len(index), dtype=bool)
+    stored = _stored_episode_stats(root, {f: per_ep[f] for f in total}, index)
+    for feat, old in stored.items():
+        new = per_ep[feat]
+        if "std" in old:  # keep a stored protective minimum, as for stats.json
+            values, present = old["std"]
+            floored = std_floored(new["std"], values) & present[:, None]
+            new["std"] = np.where(floored, values, new["std"])
+        wrong = _wrong_episodes(old, new, total[feat])
+        if wrong.any():
+            updates[feat] = (wrong, new)
+            report.episode_features[feat] = int(wrong.sum())
+            any_wrong |= wrong
+    del stored
+    report.episodes_changed = int(any_wrong.sum())
 
     new_json = dict(stats_json)
     for feat, new in total.items():
@@ -509,9 +580,9 @@ def _repair(root: Path, report: FixReport, write: bool) -> None:
         stats_path.write_text(json.dumps(new_json, indent=4) + "\n")
     if updates:
         if ep_dir.is_dir():
-            _write_episode_parquet(root, updates, shapes)
+            _write_episode_parquet(root, updates, index, shapes)
         else:
-            _write_episode_jsonl(jsonl, updates, shapes)
+            _write_episode_jsonl(jsonl, updates, index, shapes)
 
 
 def fix_stats(source: str, output: str | None, dry_run: bool = False) -> FixReport:
