@@ -55,11 +55,15 @@ CEILINGS = {
     "episode-file-pointers": 0,
     # every registered check has a ceiling (measured on the eval quick set
     # 2026-11-18, all 0/7): a check without one could start flagging healthy
-    # data and the guard would never notice. visual-quality is the exception -
-    # the calibration run does not fetch videos, so it always skips here.
+    # data and the guard would never notice. The NEEDS_VIDEO checks are the
+    # exception (see below).
     "video-file-pointers": 0, "task-strings": 0, "reward-done": 0,
     "embedded-images": 0, "camera-coverage": 0, "stats-f32-fingerprint": 0,
 }
+
+# these only run with --video; the calibration run does not fetch videos, so
+# they always skip here and a ceiling would guard nothing
+NEEDS_VIDEO = {"visual-quality", "blank-video"}
 
 
 @pytest.fixture(scope="module")
@@ -92,6 +96,6 @@ def test_untouched_data_does_not_grow_flags(calibration):
 def test_every_registered_check_has_a_ceiling():
     from kinema.checks import ALL_CHECKS
 
-    missing = {c.id for c in ALL_CHECKS} - set(CEILINGS) - {"visual-quality"}
+    missing = {c.id for c in ALL_CHECKS} - set(CEILINGS) - NEEDS_VIDEO
     assert not missing, f"checks without a ceiling: {sorted(missing)}"
 
